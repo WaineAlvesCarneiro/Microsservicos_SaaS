@@ -20,7 +20,7 @@ public class DefinirSenhaCommandHandler(IAuthUserRepository repository)
         usuario.PrimeiroAcesso = false;
         usuario.DataAlteracao = DateTime.Now;
 
-        await repository.UpdateAsync(usuario);
+        await repository.UpdateCredentialsAndRevokeRefreshTokensAsync(usuario, cancellationToken);
 
         return Result<AuthUserDto>.Success(usuario.ToDto(), "Senha definida com sucesso!");
     }

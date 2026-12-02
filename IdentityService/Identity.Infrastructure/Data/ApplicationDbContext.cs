@@ -7,6 +7,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 {
     public DbSet<AuthUser> AuthUsers { get; set; }
     public DbSet<Tenancy> Tenancys { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

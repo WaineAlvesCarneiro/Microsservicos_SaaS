@@ -35,6 +35,10 @@ public class AuthUserConfiguration : IEntityTypeConfiguration<AuthUser>
 
         builder.HasIndex(u => u.PrimeiroAcesso);
 
+        builder.Property(u => u.TokenVersion)
+            .HasDefaultValue(0)
+            .IsRequired();
+
         builder.Property(u => u.PasswordHash)
             .HasMaxLength(200)
             .IsRequired();

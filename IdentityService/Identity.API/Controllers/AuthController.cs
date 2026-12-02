@@ -2,6 +2,7 @@
 using Identity.Application.Features.Auth.Commands.Create;
 using Identity.Application.Features.Auth.Commands.DefinirSenha;
 using Identity.Application.Features.Auth.Commands.Delete;
+using Identity.Application.Features.Auth.Commands.Logout;
 using Identity.Application.Features.Auth.Commands.Update;
 using Identity.Application.Features.Auth.Queries.GetAll;
 using Identity.Application.Features.Auth.Queries.GetAllPaged;
@@ -18,7 +19,10 @@ namespace Identity.API.Controllers;
 
 [ApiController]
 [Route("[controller]")]
-public class AuthController(IMediator mediator, TokenService tokenService) : ControllerBase
+public class AuthController(
+    IMediator mediator,
+    TokenService tokenService,
+    RefreshTokenService refreshTokenService) : ControllerBase
 {
     [HttpPost("login")]
     [AllowAnonymous]
@@ -42,10 +46,69 @@ public class AuthController(IMediator mediator, TokenService tokenService) : Con
             user.TenancyId,
             user.PrimeiroAcesso,
             (TipoUserAtivo)user.Ativo,
-            (TipoTenancyAtivo)user.TenancyAtiva
+            (TipoTenancyAtivo)user.TenancyAtiva,
+            user.TokenVersion
+        );
+        var refreshToken = await refreshTokenService.CreateAsync(user, cancellationToken);
+
+        return Ok(new
+        {
+            token,
+            accessToken = token,
+            refreshToken,
+            sucesso = true,
+            primeiroAcesso = user.PrimeiroAcesso
+        });
+    }
+
+    [HttpPost("refresh")]
+    [AllowAnonymous]
+    public async Task<IActionResult> RefreshAsync([FromBody] RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        var result = await refreshTokenService.RefreshAsync(request.RefreshToken, cancellationToken);
+
+        if (result is null)
+            return Unauthorized(new { sucesso = false, erro = "Refresh token inválido, expirado ou revogado." });
+
+        var user = result.Value.User;
+
+        if (user.TenancyAtiva != TipoTenancyAtivo.Ativo)
+            return BadRequest(new { sucesso = false, erro = "O acesso para este Condomínio está suspenso. Procure o suporte." });
+
+        if (user.Ativo != TipoUserAtivo.Ativo)
+            return BadRequest(new { sucesso = false, erro = "Seu usuário está inativo." });
+
+        var token = tokenService.GenerateToken(
+            user.UserName,
+            user.Role,
+            user.TenancyId,
+            user.PrimeiroAcesso,
+            user.Ativo,
+            user.TenancyAtiva,
+            user.TokenVersion
         );
 
-        return Ok(new { token, sucesso = true, primeiroAcesso = user.PrimeiroAcesso });
+        return Ok(new
+        {
+            token,
+            accessToken = token,
+            refreshToken = result.Value.RefreshToken,
+            sucesso = true,
+            primeiroAcesso = user.PrimeiroAcesso
+        });
+    }
+
+    public record RefreshTokenRequest(string RefreshToken);
+
+    [HttpPost("logout")]
+    [AllowAnonymous]
+    public async Task<IActionResult> LogoutAsync([FromBody] RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new LogoutCommand(request.RefreshToken), cancellationToken);
+
+        return result.Sucesso
+            ? NoContent()
+            : Unauthorized(new { sucesso = false, erro = result.Mensagem });
     }
 
     [Authorize(Policy = "PermitirTrocaSenha")]

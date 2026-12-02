@@ -14,6 +14,7 @@ public static class RepositoriesConfig
         services.AddScoped<IDatabaseSeedService, DatabaseSeedService>();
         services.TryAddScoped<IAuthUserRepository, AuthUserRepository>();
         services.TryAddScoped<ITenancyRepository, TenancyRepository>();
+        services.TryAddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         return services;
     }
 }

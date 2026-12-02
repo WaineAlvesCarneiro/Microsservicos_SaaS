@@ -20,6 +20,7 @@ public static class InfrastructureConfig
         services.AddSingleton<IMensageriaService, RabbitMQService>();
         services.AddSingleton<IEmailTemplateService, EmailTemplateService>();
         services.AddSingleton<TokenService>();
+        services.AddScoped<RefreshTokenService>();
 
         return services;
     }

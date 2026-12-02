@@ -84,6 +84,34 @@ public class AuthUserRepository(ApplicationDbContext context) : IAuthUserReposit
         await _context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task UpdateCredentialsAndRevokeRefreshTokensAsync(AuthUser authUser, CancellationToken cancellationToken = default)
+    {
+        var updatedTokenVersion = checked(authUser.TokenVersion + 1);
+        var executionStrategy = _context.Database.CreateExecutionStrategy();
+
+        await executionStrategy.ExecuteAsync<AuthUser, bool>(
+            authUser,
+            async (_, user, token) =>
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync(token);
+                user.TokenVersion = updatedTokenVersion;
+                var utcNow = DateTime.UtcNow;
+                var refreshTokens = await _context.RefreshTokens
+                    .Where(x => x.AuthUserId == user.Id && x.RevokedAtUtc == null)
+                    .ToListAsync(token);
+
+                foreach (var refreshToken in refreshTokens)
+                    refreshToken.Revoke(utcNow: utcNow);
+
+                _context.Set<AuthUser>().Update(user);
+                await _context.SaveChangesAsync(token);
+                await transaction.CommitAsync(token);
+                return true;
+            },
+            verifySucceeded: null,
+            cancellationToken: cancellationToken);
+    }
+
     public async Task DeleteAsync(AuthUser authUser, CancellationToken cancellationToken = default)
     {
         _context.Set<AuthUser>().Remove(authUser);

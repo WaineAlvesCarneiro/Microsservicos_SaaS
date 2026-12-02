@@ -17,6 +17,8 @@ public interface IAuthUserRepository
 
     Task UpdateAsync(AuthUser authUser, CancellationToken cancellationToken = default);
 
+    Task UpdateCredentialsAndRevokeRefreshTokensAsync(AuthUser authUser, CancellationToken cancellationToken = default);
+
     Task DeleteAsync(AuthUser authUser, CancellationToken cancellationToken = default);
 
     Task<IEnumerable<AuthUser>> GetByTenancyIdAsync(long tenancyId, CancellationToken cancellationToken = default);

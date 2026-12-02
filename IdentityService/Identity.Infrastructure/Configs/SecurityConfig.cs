@@ -1,12 +1,15 @@
 ﻿using Identity.Domain.Constants;
 using Identity.Domain.Enums;
+using Identity.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Identity.Infrastructure.Configs;
 
@@ -91,11 +94,37 @@ public static class SecurityConfig
                 logger.LogWarning("Falha na autenticação: {Exception}", context.Exception.Message);
                 return Task.CompletedTask;
             },
-            OnTokenValidated = context =>
+            OnTokenValidated = async context =>
             {
                 var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<JwtBearerEvents>>();
-                logger.LogDebug("Token validado para usuário: {User}", context.Principal?.Identity?.Name ?? "Unknown");
-                return Task.CompletedTask;
+                var principal = context.Principal;
+                var username = principal?.Identity?.Name;
+                var versionClaim = principal?.FindFirst(AuthClaims.TokenVersion)?.Value;
+
+                if (string.IsNullOrWhiteSpace(username) ||
+                    !int.TryParse(versionClaim, out var tokenVersion) ||
+                    tokenVersion < 0)
+                {
+                    logger.LogWarning("JWT rejeitado por ausência de identidade ou versão válida.");
+                    context.Fail("Token version claim is missing or invalid.");
+                    return;
+                }
+
+                var dbContext = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                var currentTokenVersion = await dbContext.AuthUsers
+                    .AsNoTracking()
+                    .Where(user => user.UserName == username)
+                    .Select(user => (int?)user.TokenVersion)
+                    .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+
+                if (currentTokenVersion is null || currentTokenVersion.Value != tokenVersion)
+                {
+                    logger.LogWarning("JWT rejeitado por versão desatualizada para o usuário {User}.", username);
+                    context.Fail("Access token has been invalidated.");
+                    return;
+                }
+
+                logger.LogDebug("Token validado para usuário: {User}", username);
             }
         };
     }
@@ -107,24 +136,40 @@ public static class SecurityConfig
             options.AddPolicy("AdminPolicy", policy =>
             {
                 policy.RequireRole(RolesPermitidas);
-                policy.RequireClaim(AuthClaims.PrimeiroAcesso, AuthClaims.FalseValue);
-                policy.RequireClaim(AuthClaims.StatusAtivo, AuthClaims.StatusAtivoValue);
-                policy.RequireClaim(AuthClaims.TenancyAtiva, AuthClaims.StatusAtivoValue);
-                policy.RequireAssertion(context => context.User.Identity?.IsAuthenticated == true);
-            });
-
-            options.AddPolicy("PermitirTrocaSenha", policy =>
-            {
-                policy.RequireRole(RolesPermitidas);
-                policy.RequireClaim(AuthClaims.PrimeiroAcesso, AuthClaims.TrueValue);
-                policy.RequireClaim(AuthClaims.StatusAtivo, AuthClaims.StatusAtivoValue);
-                policy.RequireClaim(AuthClaims.TenancyAtiva, AuthClaims.StatusAtivoValue);
+                UsuarioAtivo()(policy);
             });
 
             options.AddPolicy("TenancyAdmin", policy =>
             {
                 policy.RequireRole(TipoRole.Suporte.ToString());
+                UsuarioAtivo()(policy);
+            });
+
+            options.AddPolicy("PermitirTrocaSenha", policy =>
+            {
+                policy.RequireRole(RolesPermitidas);
+                UsuarioInativo()(policy);
             });
         });
+    }
+
+    private static Action<AuthorizationPolicyBuilder> UsuarioAtivo()
+    {
+        return policy =>
+        {
+            policy.RequireClaim(AuthClaims.PrimeiroAcesso, AuthClaims.FalseValue);
+            policy.RequireClaim(AuthClaims.StatusAtivo, AuthClaims.StatusAtivoValue);
+            policy.RequireClaim(AuthClaims.TenancyAtiva, AuthClaims.StatusAtivoValue);
+        };
+    }
+
+    private static Action<AuthorizationPolicyBuilder> UsuarioInativo()
+    {
+        return policy =>
+        {
+            policy.RequireClaim(AuthClaims.PrimeiroAcesso, AuthClaims.TrueValue);
+            policy.RequireClaim(AuthClaims.StatusAtivo, AuthClaims.StatusAtivoValue);
+            policy.RequireClaim(AuthClaims.TenancyAtiva, AuthClaims.StatusAtivoValue);
+        };
     }
 }

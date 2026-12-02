@@ -12,9 +12,9 @@ public class TokenService(IConfiguration configuration)
 {
     private readonly IConfiguration _configuration = configuration;
 
-    public string GenerateToken(string username, TipoRole role, long tenancyId, bool primeiroAcesso, TipoUserAtivo userAtivo, TipoTenancyAtivo tenancyAtiva)
+    public string GenerateToken(string username, TipoRole role, long tenancyId, bool primeiroAcesso, TipoUserAtivo userAtivo, TipoTenancyAtivo tenancyAtiva, int tokenVersion)
     {
-        var claims = GerarClaims(username, role, primeiroAcesso, userAtivo, tenancyAtiva);
+        var claims = GerarClaims(username, role, primeiroAcesso, userAtivo, tenancyAtiva, tokenVersion);
         claims.Add(new Claim(AuthClaims.TenancyId, tenancyId.ToString()));
 
         var tokenDescriptor = GerarTokenDescriptor(_configuration, claims);
@@ -24,7 +24,7 @@ public class TokenService(IConfiguration configuration)
         return tokenHandler.WriteToken(token);
     }
 
-    private static List<Claim> GerarClaims(string username, TipoRole role, bool primeiroAcesso, TipoUserAtivo userAtivo, TipoTenancyAtivo TenancyAtiva)
+    private static List<Claim> GerarClaims(string username, TipoRole role, bool primeiroAcesso, TipoUserAtivo userAtivo, TipoTenancyAtivo TenancyAtiva, int tokenVersion)
     {
         return
         [
@@ -32,7 +32,8 @@ public class TokenService(IConfiguration configuration)
             new(ClaimTypes.Role, role.ToString()),
             new(AuthClaims.PrimeiroAcesso, primeiroAcesso.ToString().ToLower()),
             new(AuthClaims.StatusAtivo, userAtivo.ToString()),
-            new(AuthClaims.TenancyAtiva, TenancyAtiva.ToString())
+            new(AuthClaims.TenancyAtiva, TenancyAtiva.ToString()),
+            new(AuthClaims.TokenVersion, tokenVersion.ToString())
         ];
     }
 

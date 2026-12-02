@@ -12,6 +12,7 @@ public class AuthUser
     public required string UserName { get; set; }
     public required string Email { get; set; }
     public bool PrimeiroAcesso { get; set; } = true;
+    public int TokenVersion { get; set; }
     public required string PasswordHash { get; set; }
     public TipoRole Role { get; set; }
     public DateTime DataInclusao { get; set; }

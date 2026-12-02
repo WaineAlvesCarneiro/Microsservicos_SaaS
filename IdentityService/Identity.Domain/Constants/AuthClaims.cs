@@ -6,6 +6,7 @@ public static class AuthClaims
     public const string PrimeiroAcesso = "primeiroAcesso";
     public const string StatusAtivo = "statusAtivo";
     public const string TenancyAtiva = "TenancyAtiva";
+    public const string TokenVersion = "tokenVersion";
 
     public const string StatusAtivoValue = "Ativo";
     public const string StatusInativoValue = "Inativo";
