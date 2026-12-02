@@ -42,8 +42,11 @@ $sqlVolumeName = if ($configuration.ContainsKey("SQL_VOLUME") -and $configuratio
 $rabbitVolumeName = if ($configuration.ContainsKey("RABBIT_VOLUME") -and $configuration["RABBIT_VOLUME"]) { $configuration["RABBIT_VOLUME"] } else { "rabbitmq_data" }
 $networkName = if ($configuration.ContainsKey("DOCKER_NETWORK") -and $configuration["DOCKER_NETWORK"]) { $configuration["DOCKER_NETWORK"] } else { "infra_net" }
 
+# serviço API Identity
+$apiIdentity = if ($configuration.ContainsKey("API_NAME_IDENTITY") -and $configuration["API_NAME_IDENTITY"]) { $configuration["API_NAME_IDENTITY"] } else { "identity_api" }
+
 # 3. Remover serviços (SQL Server e RabbitMQ)
-$services = @($sqlServiceName, $rabbitServiceName)
+$services = @($sqlServiceName, $rabbitServiceName, $apiIdentity)
 
 foreach ($svc in $services) {
     $exists = docker service ls --format '{{.Name}}' | Where-Object { $_ -eq $svc }
@@ -78,6 +81,7 @@ foreach ($vol in $volumes) {
 
 # 6. Remover secrets
 $secrets = @(
+    "app_password" # remover secret da API Identity
     "sql_sa_user_name",
     "sql_sa_password",
     "jwt_key",

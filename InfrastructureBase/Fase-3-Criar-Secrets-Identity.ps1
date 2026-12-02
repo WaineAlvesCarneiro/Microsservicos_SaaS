@@ -111,7 +111,7 @@ Push-Location (Join-Path $PSScriptRoot "..\IdentityService\Identity.API")
 dotnet user-secrets init
 
 dotnet user-secrets set "SqlServer:Host" $configuration["SQL_HOST"]
-dotnet user-secrets set "SqlServer:Database" $configuration["SQL_DATABASE"]
+dotnet user-secrets set "SqlServer:Database" $configuration["SQL_DATABASE_IDENTITY"]
 
 dotnet user-secrets set "RabbitMq:Host" $configuration["RABBIT_HOST"]
 dotnet user-secrets set "RabbitMq:Port" $configuration["RABBIT_PORT"]
