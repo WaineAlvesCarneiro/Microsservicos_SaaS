@@ -20,9 +20,21 @@ public record UpdateCommandHandlerAuthUser(
         var dadoToUpdate = await repository.GetByIdAsync(request.Id, cancellationToken);
         if (dadoToUpdate == null) return Result<AuthUserDto>.Failure("Usuário não encontrado.");
 
+        var securitySensitiveChange =
+            dadoToUpdate.UserName != request.UserName ||
+            dadoToUpdate.Email != request.Email ||
+            dadoToUpdate.TenancyId != request.TenancyId ||
+            dadoToUpdate.Ativo != request.Ativo ||
+            dadoToUpdate.TenancyAtiva != request.TenancyAtiva ||
+            (request.Role.HasValue && dadoToUpdate.Role != request.Role.Value);
+
         dadoToUpdate.UpdateFromCommand(request);
         await EnviarEmailAlteracoesAsync(dadoToUpdate, request.NomeRemetente);
-        await repository.UpdateAsync(dadoToUpdate, cancellationToken);
+
+        if (securitySensitiveChange)
+            await repository.UpdateCredentialsAndRevokeRefreshTokensAsync(dadoToUpdate, cancellationToken);
+        else
+            await repository.UpdateAsync(dadoToUpdate, cancellationToken);
 
         return Result<AuthUserDto>.Success(dadoToUpdate.ToDto(), "Usuário atualizado com sucesso.");
     }

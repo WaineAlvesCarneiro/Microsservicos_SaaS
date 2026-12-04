@@ -57,7 +57,7 @@ public class UpdateCommandHandlerTests
         Assert.Equal(command.UserName, resultado.Dados.UserName);
         Assert.Equal(command.TenancyId, resultado.Dados.TenancyId);
 
-        _repoMock.Verify(repo => repo.UpdateAsync(
+        _repoMock.Verify(repo => repo.UpdateCredentialsAndRevokeRefreshTokensAsync(
             It.Is<AuthUser>(i => i.Id == Guid.Parse("85D257AB-F0FD-F011-8550-A5241967915B") && i.UserName == command.UserName && i.TenancyId == command.TenancyId),
             It.IsAny<CancellationToken>()
         ), Times.Once);

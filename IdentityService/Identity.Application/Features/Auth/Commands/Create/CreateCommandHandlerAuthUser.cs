@@ -18,8 +18,8 @@ public record CreateCommandHandlerAuthUser(
 {
     public async Task<Result<AuthUserDto>> Handle(CreateCommandAuthUser request, CancellationToken cancellationToken)
     {
-        int quantidadeDeCaracteresSenhaAleatoria = 5;
-        string senhaTemporaria = PasswordHasher.GerarSenhaAleatoria(quantidadeDeCaracteresSenhaAleatoria);
+        const int tamanhoSenhaTemporaria = 32;
+        string senhaTemporaria = PasswordHasher.GerarSenhaAleatoria(tamanhoSenhaTemporaria);
         AuthUser dado = request.ToEntity(senhaTemporaria);
         await EnviarEmailBoasVindasAsync(dado, senhaTemporaria, request.NomeRemetente);
         await repository.CreateAsync(dado, cancellationToken);

@@ -27,6 +27,14 @@ public class RefreshTokenService(IRefreshTokenRepository repository, IConfigurat
         if (usedToken?.AuthUser is null)
             return null;
 
+        if (usedToken.AuthUser.Ativo != Identity.Domain.Enums.TipoUserAtivo.Ativo ||
+            usedToken.AuthUser.TenancyAtiva != Identity.Domain.Enums.TipoTenancyAtivo.Ativo ||
+            usedToken.AuthUser.Tenancy?.Ativo != Identity.Domain.Enums.TipoTenancyAtivo.Ativo)
+        {
+            await _repository.RevokeFamilyAsync(usedToken.FamilyId, cancellationToken);
+            return null;
+        }
+
         if (usedToken.ReplacedByTokenHash is not null || usedToken.RevokedAtUtc is not null)
         {
             await _repository.RevokeFamilyAsync(usedToken.FamilyId, cancellationToken);
@@ -41,7 +49,13 @@ public class RefreshTokenService(IRefreshTokenRepository repository, IConfigurat
 
         var replacementPlainText = GenerateToken();
         var replacement = CreateReplacement(usedToken, replacementPlainText);
-        await _repository.RotateAsync(usedToken, replacement, cancellationToken);
+        var rotated = await _repository.TryRotateAsync(usedToken, replacement, cancellationToken);
+
+        if (!rotated)
+        {
+            await _repository.RevokeFamilyAsync(usedToken.FamilyId, cancellationToken);
+            return null;
+        }
 
         return (usedToken.AuthUser, replacementPlainText);
     }

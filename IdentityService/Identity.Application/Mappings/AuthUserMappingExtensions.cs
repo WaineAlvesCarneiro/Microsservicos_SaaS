@@ -54,7 +54,9 @@ public static class AuthUserMappingExtensions
         entidade.TenancyId = request.TenancyId;
         entidade.UserName = request.UserName;
         entidade.Email = request.Email;
-        entidade.Role = (TipoRole)request.Role!;
+        if (request.Role.HasValue)
+            entidade.Role = request.Role.Value;
+
         entidade.Ativo = request.Ativo;
         entidade.TenancyAtiva = request.TenancyAtiva;
         entidade.DataAlteracao = DateTime.Now;

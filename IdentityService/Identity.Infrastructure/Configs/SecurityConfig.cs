@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace Identity.Infrastructure.Configs;
 
@@ -100,10 +101,18 @@ public static class SecurityConfig
                 var principal = context.Principal;
                 var username = principal?.Identity?.Name;
                 var versionClaim = principal?.FindFirst(AuthClaims.TokenVersion)?.Value;
+                var roleClaim = principal?.FindFirst(ClaimTypes.Role)?.Value;
+                var userStatusClaim = principal?.FindFirst(AuthClaims.StatusAtivo)?.Value;
+                var tenancyStatusClaim = principal?.FindFirst(AuthClaims.TenancyAtiva)?.Value;
+                var tenancyIdClaim = principal?.FindFirst(AuthClaims.TenancyId)?.Value;
 
                 if (string.IsNullOrWhiteSpace(username) ||
                     !int.TryParse(versionClaim, out var tokenVersion) ||
-                    tokenVersion < 0)
+                    tokenVersion < 0 ||
+                    string.IsNullOrWhiteSpace(roleClaim) ||
+                    string.IsNullOrWhiteSpace(userStatusClaim) ||
+                    string.IsNullOrWhiteSpace(tenancyStatusClaim) ||
+                    !long.TryParse(tenancyIdClaim, out var tokenTenancyId))
                 {
                     logger.LogWarning("JWT rejeitado por ausência de identidade ou versão válida.");
                     context.Fail("Token version claim is missing or invalid.");
@@ -111,15 +120,31 @@ public static class SecurityConfig
                 }
 
                 var dbContext = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
-                var currentTokenVersion = await dbContext.AuthUsers
+                var currentAuthState = await dbContext.AuthUsers
                     .AsNoTracking()
                     .Where(user => user.UserName == username)
-                    .Select(user => (int?)user.TokenVersion)
+                    .Select(user => new
+                    {
+                        user.TokenVersion,
+                        user.Ativo,
+                        user.TenancyAtiva,
+                        user.TenancyId,
+                        user.Role,
+                        TenancyStatus = user.Tenancy!.Ativo
+                    })
                     .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
 
-                if (currentTokenVersion is null || currentTokenVersion.Value != tokenVersion)
+                if (currentAuthState is null ||
+                    currentAuthState.TokenVersion != tokenVersion ||
+                    currentAuthState.Ativo != TipoUserAtivo.Ativo ||
+                    currentAuthState.TenancyAtiva != TipoTenancyAtivo.Ativo ||
+                    currentAuthState.TenancyStatus != TipoTenancyAtivo.Ativo ||
+                    !string.Equals(currentAuthState.Ativo.ToString(), userStatusClaim, StringComparison.Ordinal) ||
+                    !string.Equals(currentAuthState.TenancyAtiva.ToString(), tenancyStatusClaim, StringComparison.Ordinal) ||
+                    currentAuthState.TenancyId != tokenTenancyId ||
+                    !string.Equals(currentAuthState.Role.ToString(), roleClaim, StringComparison.Ordinal))
                 {
-                    logger.LogWarning("JWT rejeitado por versão desatualizada para o usuário {User}.", username);
+                    logger.LogWarning("JWT rejeitado por estado de autorização desatualizado para o usuário {User}.", username);
                     context.Fail("Access token has been invalidated.");
                     return;
                 }

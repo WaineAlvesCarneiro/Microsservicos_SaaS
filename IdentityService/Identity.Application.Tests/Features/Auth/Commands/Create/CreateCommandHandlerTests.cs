@@ -61,7 +61,7 @@ public class CreateCommandHandlerTests
         Assert.Equal("PrimeiroAcesso", emailPublicado.EventType);
         Assert.Equal(command.UserName, emailPublicado.Payload?["nome"]?.ToString());
         Assert.Equal("Operador", emailPublicado.Payload?["nomeRemetente"]?.ToString());
-        Assert.False(string.IsNullOrWhiteSpace(emailPublicado.Payload?["senhaTemporaria"]?.ToString()));
+        Assert.True(emailPublicado.Payload?["senhaTemporaria"]?.ToString()?.Length >= 32);
         Assert.Null(emailPublicado.Corpo);
 
         _repoMock.Verify(repo => repo.CreateAsync(

@@ -7,6 +7,8 @@ using Identity.Infrastructure.Configs;
 using Identity.Infrastructure.Configurations;
 using Identity.Infrastructure.Data;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +27,19 @@ builder.Host.AddAppLogging();
 builder.Services.AddDatabase(
     builder.Configuration, builder.Environment);
 builder.Services.AddMemoryCache();
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("Login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+});
 
 builder.Services.AddMediatRAndValidators();
 builder.Services.AddRepositories();
@@ -57,6 +72,7 @@ app.MapGet("/", () => Results.Redirect("/swagger"));
 if (!app.Environment.IsEnvironment("Testing"))
     await app.ApplyMigrationsWithRetryAsync();
 
+app.UseRateLimiter();
 app.UseAppMiddleware();
 app.MapControllers();
 

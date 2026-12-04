@@ -14,6 +14,7 @@ using Identity.Infrastructure.ServicesJWT;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Identity.API.Controllers;
 
@@ -25,6 +26,7 @@ public class AuthController(
     RefreshTokenService refreshTokenService) : ControllerBase
 {
     [HttpPost("login")]
+    [EnableRateLimiting("Login")]
     [AllowAnonymous]
     public async Task<IActionResult> LoginAsync([FromBody] AuthLoginRequest request, CancellationToken cancellationToken)
     {
@@ -50,6 +52,7 @@ public class AuthController(
             user.TokenVersion
         );
         var refreshToken = await refreshTokenService.CreateAsync(user, cancellationToken);
+        SetTokenResponseHeaders();
 
         return Ok(new
         {
@@ -87,6 +90,7 @@ public class AuthController(
             user.TenancyAtiva,
             user.TokenVersion
         );
+        SetTokenResponseHeaders();
 
         return Ok(new
         {
@@ -96,6 +100,12 @@ public class AuthController(
             sucesso = true,
             primeiroAcesso = user.PrimeiroAcesso
         });
+    }
+
+    private void SetTokenResponseHeaders()
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.Pragma = "no-cache";
     }
 
     public record RefreshTokenRequest(string RefreshToken);

@@ -23,11 +23,11 @@ public class UpdateCommandHandlerTenancy(
         var dadoToUpdate = await repository.GetByIdAsync(request.Id, cancellationToken);
         if (dadoToUpdate == null) return Result<TenancyDto>.Failure("Tenancy não encontrada.");
 
-        bool statusMudouParaInativo = dadoToUpdate.UpdateFromCommand(request, passwordProtector);
+        bool statusMudou = dadoToUpdate.UpdateFromCommand(request, passwordProtector);
         await EnviarEmailAlteracoesAsync(dadoToUpdate, request.NomeRemetente);
         await repository.UpdateAsync(dadoToUpdate, cancellationToken);
 
-        if (statusMudouParaInativo) await SincronizarStatusUsuariosAsync(dadoToUpdate.Id, request.Ativo, cancellationToken);
+        if (statusMudou) await SincronizarStatusUsuariosAsync(dadoToUpdate.Id, request.Ativo, cancellationToken);
 
         return Result<TenancyDto>.Success(dadoToUpdate.ToDto(), "Tenancy atualizada com sucesso.");
     }
@@ -55,7 +55,7 @@ public class UpdateCommandHandlerTenancy(
         {
             usuario.TenancyAtiva = novoStatus;
             usuario.DataAlteracao = DateTime.Now;
-            await authUserRepository.UpdateAsync(usuario, cancellationToken);
+            await authUserRepository.UpdateCredentialsAndRevokeRefreshTokensAsync(usuario, cancellationToken);
         }
 
         logger.LogInformation("[Update Status Usuarios] Status de {Qtd} usuários sincronizados com a tenancy {Id}", usuarios.Count(), tenancyId);

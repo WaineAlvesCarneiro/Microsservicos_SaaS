@@ -39,7 +39,7 @@ public static class TenancyMappingExtensions
 
     public static bool UpdateFromCommand(this Tenancy tenancy, UpdateCommandTenancy request, ISmtpPasswordProtector passwordProtector)
     {
-        bool statusMudouParaInativo = tenancy.Ativo == TipoTenancyAtivo.Ativo && request.Ativo != TipoTenancyAtivo.Ativo;
+        bool statusMudou = tenancy.Ativo != request.Ativo;
 
         if (!string.IsNullOrWhiteSpace(request.SmtpPassword))
             tenancy.SmtpPassword = passwordProtector.Protect(request.SmtpPassword);
@@ -64,7 +64,7 @@ public static class TenancyMappingExtensions
         tenancy.Complemento = request.Complemento;
         tenancy.DataAlteracao = DateTime.Now;
 
-        return statusMudouParaInativo;
+        return statusMudou;
     }
 
     public static TenancyDto ToDto(this Tenancy d) => new()

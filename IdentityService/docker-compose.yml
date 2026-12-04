@@ -2,8 +2,8 @@ services:
   api:
     image: api:latest
 
-    ports:
-      - "5004:8081"
+    expose:
+      - "8081"
 
     deploy:
       restart_policy:
