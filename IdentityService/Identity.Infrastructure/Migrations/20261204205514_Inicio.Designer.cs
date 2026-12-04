@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Identity.Infrastructure.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261202175257_Inicio")]
-partial class _20261202175257_Inicio
+[Migration("20261204205514_Inicio")]
+partial class _20261204205514_Inicio
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -87,6 +87,56 @@ partial class _20261202175257_Inicio
                     .IsUnique();
 
                 b.ToTable("AuthUsers", "dbo");
+            });
+
+        modelBuilder.Entity("Identity.Domain.Entities.OutboxMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("AttemptCount")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAtUtc")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("LastErrorType")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("LeaseToken")
+                    .HasMaxLength(36)
+                    .HasColumnType("nvarchar(36)");
+
+                b.Property<DateTime?>("LeaseUntilUtc")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("MessageType")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<DateTime?>("NextAttemptAtUtc")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Payload")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime?>("ProcessedAtUtc")
+                    .HasColumnType("datetime2");
+
+                b.Property<long?>("TenancyId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenancyId");
+
+                b.HasIndex("ProcessedAtUtc", "NextAttemptAtUtc", "CreatedAtUtc");
+
+                b.ToTable("OutboxMessages", "dbo");
             });
 
         modelBuilder.Entity("Identity.Domain.Entities.RefreshToken", b =>
@@ -194,27 +244,32 @@ partial class _20261202175257_Inicio
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)");
 
-                b.Property<string>("Host")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
-
                 b.Property<string>("Nome")
                     .IsRequired()
                     .HasMaxLength(255)
                     .HasColumnType("nvarchar(255)");
-
-                b.Property<int>("Porta")
-                    .HasColumnType("int");
 
                 b.Property<string>("RazaoSocial")
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)");
 
-                b.Property<string>("Senha")
-                    .HasMaxLength(255)
-                    .HasColumnType("nvarchar(255)");
+                b.Property<bool>("SmtpEnableSsl")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.Property<string>("SmtpHost")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("SmtpPassword")
+                    .HasMaxLength(2048)
+                    .HasColumnType("nvarchar(2048)");
+
+                b.Property<int>("SmtpPort")
+                    .HasColumnType("int");
 
                 b.Property<string>("Telefone")
                     .HasMaxLength(15)
@@ -240,6 +295,16 @@ partial class _20261202175257_Inicio
                     .HasForeignKey("TenancyId")
                     .OnDelete(DeleteBehavior.NoAction)
                     .IsRequired();
+
+                b.Navigation("Tenancy");
+            });
+
+        modelBuilder.Entity("Identity.Domain.Entities.OutboxMessage", b =>
+            {
+                b.HasOne("Identity.Domain.Entities.Tenancy", "Tenancy")
+                    .WithMany()
+                    .HasForeignKey("TenancyId")
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("Tenancy");
             });

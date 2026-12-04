@@ -54,5 +54,20 @@ foreach ($secret in $secrets) {
 }
 
 # docker image prune -a -f
+# Remover imagens Docker (opcional)
+# Identity Images
+docker image rm api
+# IdentityService
+Write-Host "Removendo IdentityService..." -ForegroundColor Yellow
+$BUILD_ID_IDENTITY = (docker buildx history ls | Select-String "IdentityService" | ForEach-Object { ($_ -split '\s+')[0] })
+if ($BUILD_ID_IDENTITY) {
+    docker buildx history rm $BUILD_ID_IDENTITY
+}
+
+docker buildx prune -af
+docker builder prune -af
+docker system prune -af --volumes
+
+docker buildx history ls
 
 Write-Host "Essa etapa foi concluida com sucesso." -ForegroundColor Green

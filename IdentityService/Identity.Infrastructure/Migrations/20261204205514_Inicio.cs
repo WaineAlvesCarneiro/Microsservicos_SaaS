@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Identity.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261202175257_Inicio : Migration
+public partial class _20261204205514_Inicio : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -30,9 +30,10 @@ public partial class _20261202175257_Inicio : Migration
                 Celular = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
                 Telefone = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: true),
                 Email = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
-                Senha = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: true),
-                Host = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                Porta = table.Column<int>(type: "int", nullable: false),
+                SmtpHost = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                SmtpPort = table.Column<int>(type: "int", nullable: false),
+                SmtpPassword = table.Column<string>(type: "nvarchar(2048)", maxLength: 2048, nullable: true),
+                SmtpEnableSsl = table.Column<bool>(type: "bit", nullable: false, defaultValue: true),
                 Cep = table.Column<string>(type: "nvarchar(14)", maxLength: 14, nullable: false),
                 Uf = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                 Cidade = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
@@ -74,6 +75,35 @@ public partial class _20261202175257_Inicio : Migration
                     principalSchema: "dbo",
                     principalTable: "Tenancy",
                     principalColumn: "Id");
+            });
+
+        migrationBuilder.CreateTable(
+            name: "OutboxMessages",
+            schema: "dbo",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                MessageType = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                Payload = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
+                ProcessedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
+                NextAttemptAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
+                AttemptCount = table.Column<int>(type: "int", nullable: false),
+                LastErrorType = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                LeaseToken = table.Column<string>(type: "nvarchar(36)", maxLength: 36, nullable: true),
+                LeaseUntilUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
+                TenancyId = table.Column<long>(type: "bigint", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_OutboxMessages", x => x.Id);
+                table.ForeignKey(
+                    name: "FK_OutboxMessages_Tenancy_TenancyId",
+                    column: x => x.TenancyId,
+                    principalSchema: "dbo",
+                    principalTable: "Tenancy",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Restrict);
             });
 
         migrationBuilder.CreateTable(
@@ -122,6 +152,18 @@ public partial class _20261202175257_Inicio : Migration
             unique: true);
 
         migrationBuilder.CreateIndex(
+            name: "IX_OutboxMessages_ProcessedAtUtc_NextAttemptAtUtc_CreatedAtUtc",
+            schema: "dbo",
+            table: "OutboxMessages",
+            columns: new[] { "ProcessedAtUtc", "NextAttemptAtUtc", "CreatedAtUtc" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_OutboxMessages_TenancyId",
+            schema: "dbo",
+            table: "OutboxMessages",
+            column: "TenancyId");
+
+        migrationBuilder.CreateIndex(
             name: "IX_RefreshTokens_AuthUserId",
             schema: "dbo",
             table: "RefreshTokens",
@@ -144,6 +186,10 @@ public partial class _20261202175257_Inicio : Migration
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.DropTable(
+            name: "OutboxMessages",
+            schema: "dbo");
+
         migrationBuilder.DropTable(
             name: "RefreshTokens",
             schema: "dbo");

@@ -1,0 +1,36 @@
+# roteiro dos comando para Microsservicos_SaaS
+
+cd D:\Projetos\Microsservicos_SaaS\BaseInfrastructure\
+.\0-Cleanup-Base.ps1
+.\1-Criar-Secrets-Base.ps1
+.\2-Criar-Infrastructure-Base.ps1
+
+cd D:\Projetos\Microsservicos_SaaS\IdentityService\
+.\0-Cleanup-Identity.ps1
+.\1-Criar-Secrets-Identity.ps1
+
+Docker secret ls
+
+Get-ChildItem . -Recurse -Directory | Where-Object { $_.Name -in @('bin','obj') } | Remove-Item -Recurse -Force
+dotnet build
+
+dotnet ef migrations add Inicio --project Identity.Infrastructure
+docker build -t api:latest -f Identity.API/Dockerfile .
+docker stack deploy -c docker-compose.yml identity
+
+cd D:\Projetos\Microsservicos_SaaS\MessagingService\
+.\1-Configure-Local-Secrets.ps1
+
+Docker secret ls
+
+Get-ChildItem . -Recurse -Directory | Where-Object { $_.Name -in @('bin','obj') } | Remove-Item -Recurse -Force
+dotnet build
+
+cd D:\Projetos\Microsservicos_SaaS\MessagingService\
+
+Get-ChildItem . -Recurse -Directory | Where-Object { $_.Name -in @('bin','obj') } | Remove-Item -Recurse -Force
+dotnet build
+
+dotnet ef migrations add Inicio --project MessagingService.Infrastructure
+docker build -t api:latest -f MessagingService.Worker/Dockerfile .
+docker stack deploy -c docker-compose.yml messaging
