@@ -3,6 +3,7 @@ using Identity.Application.Features.Auth.Commands.ValidatorBase;
 using Identity.Domain.Common;
 using Identity.Domain.Enums;
 using MediatR;
+using System.Text.Json.Serialization;
 
 namespace Identity.Application.Features.Auth.Commands.Create;
 
@@ -17,4 +18,6 @@ public class CreateCommandAuthUser : IRequest<Result<AuthUserDto>>, ICommandBase
     public TipoRole Role { get; set; }
     public DateTime DataInclusao { get; set; }
     public DateTime? DataAlteracao { get; set; }
+    [JsonIgnore]
+    public string? NomeRemetente { get; set; }
 }

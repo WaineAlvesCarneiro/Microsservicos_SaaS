@@ -1,14 +1,12 @@
-﻿using Identity.Domain.Interfaces;
-using Identity.Infrastructure.Messaging.Configurations;
+﻿using Identity.Infrastructure.Messaging.Configurations;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using System.Text;
-using System.Text.Json;
 
 namespace Identity.Infrastructure.Messaging;
 
-public class RabbitMQService : IMensageriaService, IDisposable
+public class RabbitMQService : IDisposable
 {
     private readonly ConnectionFactory _factory;
     private readonly RabbitMqSettings _settings;
@@ -37,42 +35,25 @@ public class RabbitMQService : IMensageriaService, IDisposable
         };
     }
 
-    public async Task PublicarMensagemAsync<T>(T mensagem) where T : class
+    public async Task PublishOutboxMessageAsync(string json, Guid messageId, CancellationToken cancellationToken)
     {
-        await _publishLock.WaitAsync();
+        await _publishLock.WaitAsync(cancellationToken);
         try
         {
             var channel = await GetChannelAsync();
-            byte[] body = GerarBodyComStringJson(mensagem);
             var properties = new BasicProperties
             {
-                DeliveryMode = DeliveryModes.Persistent
+                DeliveryMode = DeliveryModes.Persistent,
+                MessageId = messageId.ToString()
             };
 
-            await GerarBasicPublish(channel, body, properties);
-            _logger.LogInformation("[RabbitMQ] Mensagem {Tipo} enviada para {Fila}", typeof(T).Name, _settings.QueueName);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "[RabbitMQ] Falha crítica ao publicar mensagem do tipo {Tipo}", typeof(T).Name);
-            throw;
+            await GerarBasicPublish(channel, Encoding.UTF8.GetBytes(json), properties);
+            _logger.LogInformation("[RabbitMQ] Outbox message {MessageId} published to {Queue}", messageId, _settings.QueueName);
         }
         finally
         {
             _publishLock.Release();
         }
-    }
-
-    private static byte[] GerarBodyComStringJson<T>(T mensagem) where T : class
-    {
-        var json = JsonSerializer.Serialize(mensagem, new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            WriteIndented = false
-        });
-
-        var body = Encoding.UTF8.GetBytes(json);
-        return body;
     }
 
     private async Task GerarBasicPublish(IChannel channel, byte[] body, BasicProperties properties)
@@ -98,7 +79,9 @@ public class RabbitMQService : IMensageriaService, IDisposable
             _logger.LogInformation("Estabelecendo nova conexão com RabbitMQ em {Host}...", _settings.Host);
 
             _connection = await _factory.CreateConnectionAsync();
-            _channel = await _connection.CreateChannelAsync();
+            _channel = await _connection.CreateChannelAsync(new CreateChannelOptions(
+                publisherConfirmationsEnabled: true,
+                publisherConfirmationTrackingEnabled: true));
 
             await GerarQueueDeclare();
 

@@ -14,9 +14,8 @@ public interface ICommandBaseTenancy
     string Celular { get; set; }
     string? Telefone { get; set; }
     string Email { get; set; }
-    string? Senha { get; set; }
-    string Host { get; set; }
-    int Porta { get; set; }
+    string SmtpHost { get; set; }
+    int SmtpPort { get; set; }
     string Cep { get; set; }
     string Uf { get; set; }
     string Cidade { get; set; }

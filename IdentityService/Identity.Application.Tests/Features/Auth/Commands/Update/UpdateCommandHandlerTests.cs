@@ -12,7 +12,6 @@ public class UpdateCommandHandlerTests
 {
     private readonly Mock<IAuthUserRepository> _repoMock;
     private readonly Mock<IMensageriaService> _mensageriaMock;
-    private readonly Mock<IEmailTemplateService> _emailTemplateServiceMock;
     private readonly Mock<ILogger<UpdateCommandHandlerAuthUser>> _loggerMock;
     private readonly UpdateCommandHandlerAuthUser _handler;
     private readonly AuthUser _existente = new()
@@ -30,10 +29,9 @@ public class UpdateCommandHandlerTests
     {
         _repoMock = new Mock<IAuthUserRepository>();
         _mensageriaMock = new Mock<IMensageriaService>();
-        _emailTemplateServiceMock = new Mock<IEmailTemplateService>();
         _loggerMock = new Mock<ILogger<UpdateCommandHandlerAuthUser>>();
 
-        _handler = new UpdateCommandHandlerAuthUser(_repoMock.Object, _mensageriaMock.Object, _emailTemplateServiceMock.Object, _loggerMock.Object);
+        _handler = new UpdateCommandHandlerAuthUser(_repoMock.Object, _mensageriaMock.Object, _loggerMock.Object);
     }
 
     [Fact]

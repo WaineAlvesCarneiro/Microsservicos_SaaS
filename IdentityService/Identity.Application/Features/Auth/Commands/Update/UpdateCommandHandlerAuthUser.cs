@@ -12,7 +12,6 @@ namespace Identity.Application.Features.Auth.Commands.Update;
 public record UpdateCommandHandlerAuthUser(
     IAuthUserRepository repository,
     IMensageriaService mensageriaService,
-    IEmailTemplateService emailTemplateService,
     ILogger<UpdateCommandHandlerAuthUser> logger)
         : IRequestHandler<UpdateCommandAuthUser, Result<AuthUserDto>>
 {
@@ -22,29 +21,34 @@ public record UpdateCommandHandlerAuthUser(
         if (dadoToUpdate == null) return Result<AuthUserDto>.Failure("Usuário não encontrado.");
 
         dadoToUpdate.UpdateFromCommand(request);
+        await EnviarEmailAlteracoesAsync(dadoToUpdate, request.NomeRemetente);
         await repository.UpdateAsync(dadoToUpdate, cancellationToken);
-        await EnviarEmailAlteracoesAsync(dadoToUpdate);
 
         return Result<AuthUserDto>.Success(dadoToUpdate.ToDto(), "Usuário atualizado com sucesso.");
     }
 
-    private async Task EnviarEmailAlteracoesAsync(AuthUser dadoToUpdate)
+    private async Task EnviarEmailAlteracoesAsync(AuthUser dadoToUpdate, string? nomeRemetente)
     {
         try
         {
-            var corpoEmail = emailTemplateService.GerarUsuarioAlterado(dadoToUpdate.UserName);
             var emailRequest = new EnvioEmailRequest(
                 dadoToUpdate.Email,
-                "Usuário alteração de Dados Cadastrais",
-                corpoEmail,
-                dadoToUpdate.TenancyId
-            );
+                dadoToUpdate.TenancyId,
+                "UsuarioAtualizado",
+                new Dictionary<string, object?>
+                {
+                    ["nome"] = dadoToUpdate.UserName,
+                    ["nomeRemetente"] = nomeRemetente
+                });
 
             await mensageriaService.PublicarMensagemAsync(emailRequest);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "[Update Tenancy] Falha ao enfileirar e-mail para {Email}", dadoToUpdate.Email);
+            logger.LogError(
+                "[Update AuthUser] Falha ao enfileirar e-mail. ErrorType={ErrorType}",
+                ex.GetType().Name);
+            throw;
         }
     }
 }

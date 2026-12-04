@@ -66,6 +66,7 @@ public class TenancyController(IMediator mediator) : ApiBaseController
     [HttpPost]
     public async Task<IActionResult> Post([FromBody] CreateCommandTenancy command, CancellationToken cancellationToken)
     {
+        command.NomeRemetente = UserName;
         var result = await mediator.Send(command, cancellationToken);
 
         if (!result.Sucesso)
@@ -87,6 +88,7 @@ public class TenancyController(IMediator mediator) : ApiBaseController
             return BadRequest("O ID da URL não corresponde ao ID do corpo da requisição.");
         }
 
+        command.NomeRemetente = UserName;
         var result = await mediator.Send(command, cancellationToken);
 
         return result.Sucesso

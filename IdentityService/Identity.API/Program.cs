@@ -1,8 +1,12 @@
 using Identity.API.Configuration;
+using Identity.API.HostedServices;
+using Identity.API.Security;
 using Identity.Application.Options;
+using Identity.Domain.Interfaces;
 using Identity.Infrastructure.Configs;
 using Identity.Infrastructure.Configurations;
 using Identity.Infrastructure.Data;
+using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +14,12 @@ builder.Configuration.AddDockerSecretFiles();
 
 builder.Services.Configure<OwnerCompanyOptions>(
     builder.Configuration.GetSection("OwnerCompany"));
+builder.Services.AddDataProtection()
+    .SetApplicationName("IdentityService")
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".aspnet", "DataProtection-Keys")));
+builder.Services.AddSingleton<ISmtpPasswordProtector, DataProtectionSmtpPasswordProtector>();
+builder.Services.AddSingleton<IOutboxPayloadProtector, DataProtectionOutboxPayloadProtector>();
 
 builder.Host.AddAppLogging();
 builder.Services.AddDatabase(
@@ -21,6 +31,8 @@ builder.Services.AddRepositories();
 
 builder.Services.AddRabbitMQEmailTokenServices(
     builder.Configuration);
+if (!builder.Environment.IsEnvironment("Testing"))
+    builder.Services.AddHostedService<OutboxDispatcher>();
 
 builder.Services.AddAppCorsPolicy(
     builder.Configuration);

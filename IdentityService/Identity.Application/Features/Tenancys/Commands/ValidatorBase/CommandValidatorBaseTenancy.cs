@@ -23,7 +23,7 @@ public abstract class CommandValidatorBaseTenancy<T> : AbstractValidator<T>
             .Must(CnpjValidator.IsValid).WithMessage("CNPJ informado é inválido")
             .MustAsync(async (command, cnpj, cancellation) =>
             {
-                var cnpjLimpo = cnpj.Replace(".", "").Replace("-", "").Replace("/", "");
+                var cnpjLimpo = NumericInputNormalizer.KeepDigits(cnpj);
                 var existe = await repository.ExisteCnpjAsync(cnpjLimpo, command.Id, cancellation);
                 return !existe;
             }).WithMessage("Este CNPJ já está cadastrado para outra tenancy.");
@@ -38,24 +38,25 @@ public abstract class CommandValidatorBaseTenancy<T> : AbstractValidator<T>
 
         RuleFor(p => p.Celular)
             .NotEmpty().WithMessage("Celular é obrigatório")
-            .Length(11, 16).WithMessage("O campo Celular precisa ter entre 11 e 16 caracteres");
+            .Must(celular => NumericInputNormalizer.KeepDigits(celular).Length is >= 11 and <= 16)
+            .WithMessage("O celular deve conter entre 11 e 16 números.");
 
         RuleFor(p => p.Email)
             .NotEmpty().WithMessage("E-mail é obrigatório")
             .EmailAddress().WithMessage("Informe um e-mail válido")
             .Length(3, 100).WithMessage("O campo e-mail precisa ter entre 3 e 100 caracteres");
 
-        RuleFor(p => p.Host)
-            .NotEmpty().WithMessage("Host é obrigatório")
-            .Length(3, 100).WithMessage("O campo Host precisa ter entre 3 e 100 caracteres");
+        RuleFor(p => p.SmtpHost)
+            .NotEmpty().WithMessage("Host SMTP é obrigatório")
+            .Length(3, 100).WithMessage("O host SMTP deve ter entre 3 e 100 caracteres");
 
-        RuleFor(p => p.Porta)
-            .NotEmpty().WithMessage("Porta é obrigatória")
-            .GreaterThanOrEqualTo(1).WithMessage("A porta deve ser maior que zero");
+        RuleFor(p => p.SmtpPort)
+            .InclusiveBetween(1, 65535).WithMessage("A porta SMTP deve estar entre 1 e 65535");
 
         RuleFor(p => p.Cep)
             .NotEmpty().WithMessage("Cep é obrigatório")
-            .Length(8, 8).WithMessage("O campo Cep precisa ter 8 caracteres");
+            .Must(cep => NumericInputNormalizer.KeepDigits(cep).Length == 8)
+            .WithMessage("O CEP deve conter 8 números.");
 
         RuleFor(p => p.Uf)
             .NotEmpty().WithMessage("Uf é obrigatório")

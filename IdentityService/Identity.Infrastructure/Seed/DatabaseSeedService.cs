@@ -3,6 +3,7 @@ using Identity.Application.Options;
 using Identity.Domain.Entities;
 using Identity.Domain.Enums;
 using Identity.Domain.Interfaces;
+using Identity.Domain.Utils;
 using Identity.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -15,6 +16,7 @@ public sealed class DatabaseSeedService(
     ApplicationDbContext context,
     IConfiguration configuration,
     IOptions<OwnerCompanyOptions> ownerCompanyOptions,
+    ISmtpPasswordProtector passwordProtector,
     ILogger<DatabaseSeedService> logger)
     : IDatabaseSeedService
 {
@@ -33,7 +35,13 @@ public sealed class DatabaseSeedService(
 
         if (tenancy is not null) return tenancy;
 
-        tenancy = CreateSystemTenancy();
+        var smtpPassword = configuration["Smtp:Password"];
+
+        if (string.IsNullOrWhiteSpace(smtpPassword))
+            throw new InvalidOperationException(
+                "Configure Smtp:Password.");
+
+        tenancy = CreateSystemTenancy(smtpPassword);
         context.Set<Tenancy>().Add(tenancy);
         await context.SaveChangesAsync();
 
@@ -41,7 +49,7 @@ public sealed class DatabaseSeedService(
         return tenancy;
     }
 
-    private Tenancy CreateSystemTenancy()
+    private Tenancy CreateSystemTenancy(string smtpPassword)
     {
         return new Tenancy
         {
@@ -51,13 +59,14 @@ public sealed class DatabaseSeedService(
             Cnpj = _ownerCompany.Cnpj,
             TipoTenancy = TipoDeTenancy.Master,
             Nome = _ownerCompany.Nome,
-            Celular = _ownerCompany.Celular,
+            Celular = NumericInputNormalizer.KeepDigits(_ownerCompany.Celular),
             Telefone = null,
             Email = _ownerCompany.Email,
-            Senha = null,
-            Host = _ownerCompany.SmtpHost,
-            Porta = _ownerCompany.SmtpPort,
-            Cep = _ownerCompany.Cep,
+            SmtpPassword = passwordProtector.Protect(smtpPassword),
+            SmtpHost = _ownerCompany.SmtpHost,
+            SmtpPort = _ownerCompany.SmtpPort,
+            SmtpEnableSsl = true,
+            Cep = NumericInputNormalizer.KeepDigits(_ownerCompany.Cep),
             Uf = _ownerCompany.Uf,
             Cidade = _ownerCompany.Cidade,
             Endereco = _ownerCompany.Endereco,

@@ -3,6 +3,7 @@ using Identity.Application.Features.Tenancys.Commands.ValidatorBase;
 using Identity.Domain.Common;
 using Identity.Domain.Enums;
 using MediatR;
+using System.Text.Json.Serialization;
 
 namespace Identity.Application.Features.Tenancys.Commands.Update;
 
@@ -18,10 +19,11 @@ public class UpdateCommandTenancy : IRequest<Result<TenancyDto>>, ICommandBaseTe
     public required string Celular { get; set; }
     public string? Telefone { get; set; }
     public required string Email { get; set; }
-    public string? Senha { get; set; }
-    public required string Host { get; set; }
-    public int Porta { get; set; }
-    public required string Cep { get; set; }
+    public required string SmtpHost { get; set; }
+    public int SmtpPort { get; set; }
+    public string? SmtpPassword { get; set; }
+    public bool SmtpEnableSsl { get; set; }
+    public required string Cep { get; set;}
     public required string Uf { get; set; }
     public required string Cidade { get; set; }
     public required string Endereco { get; set; }
@@ -29,4 +31,6 @@ public class UpdateCommandTenancy : IRequest<Result<TenancyDto>>, ICommandBaseTe
     public string? Complemento { get; set; }
     public DateTime DataInclusao { get; set; }
     public DateTime? DataAlteracao { get; set; }
+    [JsonIgnore]
+    public string? NomeRemetente { get; set; }
 }

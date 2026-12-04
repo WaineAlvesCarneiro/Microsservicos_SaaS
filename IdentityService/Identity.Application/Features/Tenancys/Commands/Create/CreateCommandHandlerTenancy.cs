@@ -11,38 +11,32 @@ namespace Identity.Application.Features.Tenancys.Commands.Create;
 
 public record CreateCommandHandlerTenancy(
     ITenancyRepository repository,
+    ISmtpPasswordProtector passwordProtector,
     IMensageriaService mensageriaService,
-    IEmailTemplateService emailTemplateService,
     ILogger<CreateCommandHandlerTenancy> logger)
         : IRequestHandler<CreateCommandTenancy, Result<TenancyDto>>
 {
     public async Task<Result<TenancyDto>> Handle(CreateCommandTenancy request, CancellationToken cancellationToken)
     {
-        Tenancy dado = request.ToEntity();
+        Tenancy dado = request.ToEntity(passwordProtector);
+        await EnviarEmailBoasVindasAsync(dado, request.NomeRemetente, cancellationToken);
         await repository.CreateAsync(dado, cancellationToken);
-
-        await EnviarEmailBoasVindasAsync(dado);
 
         return Result<TenancyDto>.Success(dado.ToDto(), "Tenancy criada com sucesso.");
     }
 
-    private async Task EnviarEmailBoasVindasAsync(Tenancy dado)
+    private async Task EnviarEmailBoasVindasAsync(Tenancy dado, string? nomeRemetente, CancellationToken cancellationToken)
     {
-        try
-        {
-            var corpoEmail = emailTemplateService.GerarBoasVindasTenancy(dado.RazaoSocial);
-            var emailRequest = new EnvioEmailRequest(
-                dado.Email,
-                "Bem-vindo ao Sistema",
-                corpoEmail,
-                dado.Id
-            );
+        var emailRequest = new EnvioEmailRequest(
+            dado.Email,
+            dado.Id,
+            "TenancyCriada",
+            new Dictionary<string, object?>
+            {
+                ["nome"] = dado.RazaoSocial,
+                ["nomeRemetente"] = nomeRemetente
+            });
 
-            await mensageriaService.PublicarMensagemAsync(emailRequest);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "[Create Tenancy] Falha ao enfileirar e-mail para {Email}", dado.Email);
-        }
+        await mensageriaService.PublicarMensagemAsync(emailRequest, dado, cancellationToken);
     }
 }

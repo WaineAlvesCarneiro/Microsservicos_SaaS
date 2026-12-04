@@ -13,7 +13,7 @@ public class UpdateCommandHandlerTests
     private readonly Mock<ITenancyRepository> _repoMock;
     private readonly Mock<IAuthUserRepository> _authUserRepoMock;
     private readonly Mock<IMensageriaService> _mensageriaMock;
-    private readonly Mock<IEmailTemplateService> _emailTemplateServiceMock;
+    private readonly Mock<ISmtpPasswordProtector> _passwordProtectorMock;
     private readonly Mock<ILogger<UpdateCommandHandlerTenancy>> _loggerMock;
     private readonly UpdateCommandHandlerTenancy _handler;
 
@@ -29,9 +29,9 @@ public class UpdateCommandHandlerTests
         Celular = "(11) 99999-9999",
         Telefone = "(11) 3333-3333",
         Email = "email@gmail.com",
-        Senha = "SenhaForte123!",
-        Host = "smtp.exemplo.com",
-        Porta = 587,
+        SmtpPassword = "SenhaForte123!",
+        SmtpHost = "smtp.exemplo.com",
+        SmtpPort = 587,
         Cep = "01234-567",
         Uf = "SP",
         Cidade = "São Paulo",
@@ -46,10 +46,11 @@ public class UpdateCommandHandlerTests
         _repoMock = new Mock<ITenancyRepository>();
         _authUserRepoMock = new Mock<IAuthUserRepository>();
         _mensageriaMock = new Mock<IMensageriaService>();
-        _emailTemplateServiceMock = new Mock<IEmailTemplateService>();
+        _passwordProtectorMock = new Mock<ISmtpPasswordProtector>();
+        _passwordProtectorMock.Setup(protector => protector.Protect(It.IsAny<string>())).Returns("protected-password");
         _loggerMock = new Mock<ILogger<UpdateCommandHandlerTenancy>>();
 
-        _handler = new UpdateCommandHandlerTenancy(_repoMock.Object, _authUserRepoMock.Object, _mensageriaMock.Object, _emailTemplateServiceMock.Object, _loggerMock.Object);
+        _handler = new UpdateCommandHandlerTenancy(_repoMock.Object, _authUserRepoMock.Object, _passwordProtectorMock.Object, _mensageriaMock.Object, _loggerMock.Object);
     }
 
     [Fact]
@@ -68,9 +69,9 @@ public class UpdateCommandHandlerTests
             Celular = "(11) 99999-9999",
             Telefone = "(11) 3333-3333",
             Email = "email@gmail.com",
-            Senha = "SenhaForte123!",
-            Host = "smtp.exemplo.com",
-            Porta = 587,
+            SmtpPassword = "SenhaForte123!",
+            SmtpHost = "smtp.exemplo.com",
+            SmtpPort = 587,
             Cep = "01234-567",
             Uf = "SP",
             Cidade = "São Paulo",
@@ -91,7 +92,11 @@ public class UpdateCommandHandlerTests
         Assert.Equal(command.Cnpj, resultado.Dados.Cnpj);
 
         _repoMock.Verify(repo => repo.UpdateAsync(
-            It.Is<Tenancy>(i => i.Id == 1 && i.RazaoSocial == command.RazaoSocial),
+            It.Is<Tenancy>(i => i.Id == 1 &&
+                i.RazaoSocial == command.RazaoSocial &&
+                i.Celular == "11999999999" &&
+                i.Telefone == "1133333333" &&
+                i.Cep == "01234567"),
             It.IsAny<CancellationToken>()
         ), Times.Once);
     }
@@ -111,9 +116,9 @@ public class UpdateCommandHandlerTests
             Celular = "(11) 99999-9999",
             Telefone = "(11) 3333-3333",
             Email = "email@gmail.com",
-            Senha = "SenhaForte123!",
-            Host = "smtp.exemplo.com",
-            Porta = 587,
+            SmtpPassword = "SenhaForte123!",
+            SmtpHost = "smtp.exemplo.com",
+            SmtpPort = 587,
             Cep = "01234-567",
             Uf = "SP",
             Cidade = "São Paulo",

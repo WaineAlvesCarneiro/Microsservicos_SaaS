@@ -1,15 +1,16 @@
 ﻿using Identity.Application.DTOs;
 using Identity.Application.Features.Tenancys.Commands.Create;
 using Identity.Application.Features.Tenancys.Commands.Update;
-using Identity.Application.Helpers;
 using Identity.Domain.Entities;
+using Identity.Domain.Interfaces;
 using Identity.Domain.Enums;
+using Identity.Domain.Utils;
 
 namespace Identity.Application.Mappings;
 
 public static class TenancyMappingExtensions
 {
-    public static Tenancy ToEntity(this CreateCommandTenancy request)
+    public static Tenancy ToEntity(this CreateCommandTenancy request, ISmtpPasswordProtector passwordProtector)
     {
         return new Tenancy
         {
@@ -18,29 +19,30 @@ public static class TenancyMappingExtensions
             Cnpj = request.Cnpj?.Replace(".", "").Replace("-", "").Replace("/", "") ?? "",
             TipoTenancy = request.TipoDeCondominio,
             Nome = request.Nome,
-            Celular = request.Celular,
-            Telefone = request.Telefone,
+            Celular = NumericInputNormalizer.KeepDigits(request.Celular),
+            Telefone = NumericInputNormalizer.KeepDigitsOrNull(request.Telefone),
             Email = request.Email,
-            Senha = !string.IsNullOrWhiteSpace(request.Senha) ? EncryptionHelper.Encrypt(request.Senha) : null,
-            Host = request.Host,
-            Porta = request.Porta,
-            Cep = request.Cep,
+            SmtpPassword = passwordProtector.Protect(request.SmtpPassword),
+            SmtpHost = request.SmtpHost,
+            SmtpPort = request.SmtpPort,
+            SmtpEnableSsl = request.SmtpEnableSsl,
             Uf = request.Uf,
             Cidade = request.Cidade,
             Endereco = request.Endereco,
             Bairro = request.Bairro,
             Complemento = request.Complemento,
+            Cep = NumericInputNormalizer.KeepDigits(request.Cep),
             DataInclusao = DateTime.Now,
             Ativo = TipoTenancyAtivo.Ativo
         };
     }
 
-    public static bool UpdateFromCommand(this Tenancy tenancy, UpdateCommandTenancy request)
+    public static bool UpdateFromCommand(this Tenancy tenancy, UpdateCommandTenancy request, ISmtpPasswordProtector passwordProtector)
     {
         bool statusMudouParaInativo = tenancy.Ativo == TipoTenancyAtivo.Ativo && request.Ativo != TipoTenancyAtivo.Ativo;
 
-        if (!string.IsNullOrEmpty(request.Senha))
-            tenancy.Senha = EncryptionHelper.Encrypt(request.Senha);
+        if (!string.IsNullOrWhiteSpace(request.SmtpPassword))
+            tenancy.SmtpPassword = passwordProtector.Protect(request.SmtpPassword);
 
         tenancy.Ativo = request.Ativo;
         tenancy.RazaoSocial = request.RazaoSocial;
@@ -48,16 +50,17 @@ public static class TenancyMappingExtensions
         tenancy.Cnpj = request.Cnpj.Replace(".", "").Replace("-", "").Replace("/", "");
         tenancy.TipoTenancy = request.TipoDeCondominio;
         tenancy.Nome = request.Nome;
-        tenancy.Celular = request.Celular;
-        tenancy.Telefone = request.Telefone;
+        tenancy.Celular = NumericInputNormalizer.KeepDigits(request.Celular);
+        tenancy.Telefone = NumericInputNormalizer.KeepDigitsOrNull(request.Telefone);
         tenancy.Email = request.Email;
-        tenancy.Host = request.Host;
-        tenancy.Porta = request.Porta;
-        tenancy.Cep = request.Cep;
+        tenancy.SmtpHost = request.SmtpHost;
+        tenancy.SmtpPort = request.SmtpPort;
+        tenancy.SmtpEnableSsl = request.SmtpEnableSsl;
         tenancy.Uf = request.Uf;
         tenancy.Cidade = request.Cidade;
         tenancy.Endereco = request.Endereco;
         tenancy.Bairro = request.Bairro;
+        tenancy.Cep = NumericInputNormalizer.KeepDigits(request.Cep);
         tenancy.Complemento = request.Complemento;
         tenancy.DataAlteracao = DateTime.Now;
 
@@ -76,9 +79,9 @@ public static class TenancyMappingExtensions
         Celular = d.Celular,
         Telefone = d.Telefone ?? "",
         Email = d.Email,
-        Senha = null,
-        Host = d.Host,
-        Porta = d.Porta,
+        SmtpHost = d.SmtpHost,
+        SmtpPort = d.SmtpPort,
+        SmtpEnableSsl = d.SmtpEnableSsl,
         Cep = d.Cep,
         Uf = d.Uf,
         Cidade = d.Cidade,

@@ -29,13 +29,14 @@ services:
       RabbitMq__Password__File: /run/secrets/rabbitmq_password
 
       RabbitMq__ExchangeName: email_exchange
-      RabbitMq__QueueName: fila_emails
+      RabbitMq__QueueName: email.send
       RabbitMq__DeadLetterExchange: dlx_exchange
-      RabbitMq__DeadLetterQueue: fila_emails_erro
+      RabbitMq__DeadLetterQueue: email.send_erro
 
       AdminSettings__UserName__File: /run/secrets/admin_user_name
       AdminSettings__Email: admin@identity.com
       AdminSettings__Password__File: /run/secrets/admin_password
+      Messaging__ApiKey__File: /run/secrets/messaging_identity_api_key
 
       OwnerCompany__RazaoSocial: Sistema Syst
       OwnerCompany__Fantasia: Syst
@@ -58,7 +59,6 @@ services:
       Logging__LogLevel__Microsoft: Warning
 
     secrets:
-      - secrets_email_app_password
       - sql_sa_user_name
       - sql_sa_password
       - jwt_key
@@ -66,6 +66,7 @@ services:
       - rabbitmq_password
       - admin_user_name
       - admin_password
+      - messaging_identity_api_key
 
     volumes:
       - ./keys:/home/app/.aspnet/DataProtection-Keys
@@ -80,10 +81,7 @@ services:
       retries: 5
       start_period: 30s
 
-secrets:  
-  secrets_email_app_password:
-    external: true
-
+secrets:
   jwt_key:
     external: true
 
@@ -103,6 +101,9 @@ secrets:
     external: true
 
   admin_user_name:
+    external: true
+
+  messaging_identity_api_key:
     external: true
 
 networks:

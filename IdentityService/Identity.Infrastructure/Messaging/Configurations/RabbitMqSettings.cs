@@ -14,13 +14,13 @@ public class RabbitMqSettings
     public string Password { get; init; } = string.Empty;
 
     [Required]
-    public string QueueName { get; init; } = "fila_emails";
+    public string QueueName { get; init; } = "email.send";
 
     [Required]
     public string DeadLetterExchange { get; init; } = "dlx_exchange";
 
     [Required]
-    public string DeadLetterQueue { get; init; } = "fila_emails_erro";
+    public string DeadLetterQueue { get; init; } = "email.send_erro";
 
     [Range(1, 65535)]
     public int Port { get; init; } = 5672;

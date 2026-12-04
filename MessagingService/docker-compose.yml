@@ -1,0 +1,61 @@
+services:
+  worker:
+    image: messagingservice-worker:latest
+    build:
+      context: .
+      dockerfile: MessagingService.Worker/Dockerfile
+
+    deploy:
+      restart_policy:
+        condition: any
+
+    environment:
+      DOTNET_ENVIRONMENT: Production
+
+      SqlServer__Host: sqlserver2022,1433
+      SqlServer__Database: Messaging_Db
+      SqlServer__UserName__File: /run/secrets/sql_sa_user_name
+      SqlServer__Password__File: /run/secrets/sql_sa_password
+
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__UserName__File: /run/secrets/rabbitmq_user_name
+      RabbitMq__Password__File: /run/secrets/rabbitmq_password
+      RabbitMq__QueueName: email.send
+      RabbitMq__DeadLetterExchange: dlx_exchange
+      RabbitMq__DeadLetterQueue: email.send_erro
+      RabbitMq__PrefetchCount: 1
+
+      IdentityService__BaseUrl: http://api:8081
+      IdentityService__ApiKey__File: /run/secrets/messaging_identity_api_key
+
+    secrets:
+      - sql_sa_user_name
+      - sql_sa_password
+      - rabbitmq_user_name
+      - rabbitmq_password
+      - messaging_identity_api_key
+
+    networks:
+      - infra_net
+
+secrets:
+  sql_sa_user_name:
+    external: true
+
+  sql_sa_password:
+    external: true
+
+  rabbitmq_user_name:
+    external: true
+
+  rabbitmq_password:
+    external: true
+
+  messaging_identity_api_key:
+    external: true
+
+networks:
+  infra_net:
+    external: true
+    name: infra_net

@@ -14,9 +14,9 @@ public record TenancyDto
     public required string Celular { get; set; }
     public string? Telefone { get; set; }
     public required string Email { get; set; }
-    public string? Senha { get; set; }
-    public required string Host { get; set; }
-    public int Porta { get; set; }
+    public string SmtpHost { get; set; } = string.Empty;
+    public int SmtpPort { get; set; }
+    public bool SmtpEnableSsl { get; set; }
     public required string Cep { get; set; }
     public required string Uf { get; set; }
     public required string Cidade { get; set; }

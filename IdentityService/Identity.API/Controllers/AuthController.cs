@@ -186,6 +186,7 @@ public class AuthController(
     [HttpPost("criar-usuario")]
     public async Task<IActionResult> Post([FromBody] CreateCommandAuthUser command, CancellationToken cancellationToken)
     {
+        command.NomeRemetente = User.Identity?.Name;
         var result = await mediator.Send(command, cancellationToken);
 
         if (!result.Sucesso)
@@ -208,6 +209,7 @@ public class AuthController(
         if (!User.IsSuporte())
             command.Role = null;
 
+        command.NomeRemetente = User.Identity?.Name;
         var result = await mediator.Send(command, cancellationToken);
 
         return result.Sucesso

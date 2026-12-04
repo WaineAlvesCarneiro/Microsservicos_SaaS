@@ -1,0 +1,58 @@
+# remove serviços, volumes, secrets e rede overlay
+$ErrorActionPreference = "Stop"
+
+Write-Host "Iniciando limpeza da identity..." -ForegroundColor Cyan
+
+# CARREGAR .ENV
+$repositoryRoot = Split-Path $PSScriptRoot -Parent
+$baseEnvPath = Join-Path $repositoryRoot "BaseInfrastructure\.env"
+if (-not (Test-Path -LiteralPath $baseEnvPath -PathType Leaf)) {
+	throw "BaseInfrastructure .env file was not found."
+}
+
+$environment = @{}
+Get-Content -LiteralPath $baseEnvPath | ForEach-Object {
+	if ($_ -match '^\s*([^#=]+?)\s*=\s*(.*?)\s*$') {
+		$environment[$matches[1]] = $matches[2]
+	}
+}
+
+# serviço API Identity
+$apiIdentity = if ($environment.ContainsKey("API_NAME_IDENTITY") -and $environment["API_NAME_IDENTITY"]) { $environment["API_NAME_IDENTITY"] } else { "identity_api" }
+$messagingIdentityApiKey = "messaging_identity_api_key"
+
+# 3. Remover serviço Identity
+$services = @($apiIdentity)
+
+foreach ($svc in $services) {
+    $exists = docker service ls --format '{{.Name}}' | Where-Object { $_ -eq $svc }
+    if ($exists) {
+        Write-Host "Removendo servico '$svc'..." -ForegroundColor Yellow
+
+        docker service rm $svc | Out-Null
+        
+        Write-Host "Servico '$svc' removido." -ForegroundColor Green
+    } else {
+        Write-Host "Servico '$svc' nao encontrado. Nenhuma acao necessaria." -ForegroundColor Gray
+    }
+}
+
+# 6. Remover secret
+$secrets = @("email_app_password", $messagingIdentityApiKey)
+
+foreach ($secret in $secrets) {
+    $exists = docker secret ls --format '{{.Name}}' | Where-Object { $_ -eq $secret }
+    if ($exists) {
+        Write-Host "Removendo secret '$secret'..." -ForegroundColor Yellow
+
+        docker secret rm $secret | Out-Null
+
+        Write-Host "Secret '$secret' removido." -ForegroundColor Green
+    } else {
+        Write-Host "Secret '$secret' nao encontrado. Nenhuma acao necessaria." -ForegroundColor Gray
+    }
+}
+
+# docker image prune -a -f
+
+Write-Host "Essa etapa foi concluida com sucesso." -ForegroundColor Green

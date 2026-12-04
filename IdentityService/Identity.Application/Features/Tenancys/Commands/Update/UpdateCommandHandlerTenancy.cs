@@ -13,8 +13,8 @@ namespace Identity.Application.Features.Tenancys.Commands.Update;
 public class UpdateCommandHandlerTenancy(
     ITenancyRepository repository,
     IAuthUserRepository authUserRepository,
+    ISmtpPasswordProtector passwordProtector,
     IMensageriaService mensageriaService,
-    IEmailTemplateService emailTemplateService,
     ILogger<UpdateCommandHandlerTenancy> logger)
         : IRequestHandler<UpdateCommandTenancy, Result<TenancyDto>>
 {
@@ -23,34 +23,28 @@ public class UpdateCommandHandlerTenancy(
         var dadoToUpdate = await repository.GetByIdAsync(request.Id, cancellationToken);
         if (dadoToUpdate == null) return Result<TenancyDto>.Failure("Tenancy não encontrada.");
 
-        bool statusMudouParaInativo = dadoToUpdate.UpdateFromCommand(request);
+        bool statusMudouParaInativo = dadoToUpdate.UpdateFromCommand(request, passwordProtector);
+        await EnviarEmailAlteracoesAsync(dadoToUpdate, request.NomeRemetente);
         await repository.UpdateAsync(dadoToUpdate, cancellationToken);
 
         if (statusMudouParaInativo) await SincronizarStatusUsuariosAsync(dadoToUpdate.Id, request.Ativo, cancellationToken);
 
-        await EnviarEmailAlteracoesAsync(dadoToUpdate);
-
         return Result<TenancyDto>.Success(dadoToUpdate.ToDto(), "Tenancy atualizada com sucesso.");
     }
 
-    private async Task EnviarEmailAlteracoesAsync(Tenancy dadoToUpdate)
+    private async Task EnviarEmailAlteracoesAsync(Tenancy dadoToUpdate, string? nomeRemetente)
     {
-        try
-        {
-            var corpoEmail = emailTemplateService.GerarTenancyAlterada(dadoToUpdate.RazaoSocial);
-            var emailRequest = new EnvioEmailRequest(
-                dadoToUpdate.Email,
-                "Tenancy alteração de Dados Cadastrais",
-                corpoEmail,
-                dadoToUpdate.Id
-            );
+        var emailRequest = new EnvioEmailRequest(
+            dadoToUpdate.Email,
+            dadoToUpdate.Id,
+            "TenancyAtualizada",
+            new Dictionary<string, object?>
+            {
+                ["nome"] = dadoToUpdate.RazaoSocial,
+                ["nomeRemetente"] = nomeRemetente
+            });
 
-            await mensageriaService.PublicarMensagemAsync(emailRequest);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "[Update Tenancy] Falha ao enfileirar e-mail para {Email}", dadoToUpdate.Email);
-        }
+        await mensageriaService.PublicarMensagemAsync(emailRequest);
     }
 
     private async Task SincronizarStatusUsuariosAsync(long tenancyId, TipoTenancyAtivo novoStatus, CancellationToken cancellationToken)

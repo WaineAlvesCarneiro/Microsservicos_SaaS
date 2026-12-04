@@ -48,14 +48,18 @@ public class TenancyConfiguration : IEntityTypeConfiguration<Tenancy>
             .IsRequired()
             .HasMaxLength(255);
 
-        builder.Property(m => m.Senha)
-            .HasMaxLength(255);
+        builder.Property(m => m.SmtpPassword)
+            .HasMaxLength(2048);
 
-        builder.Property(m => m.Host)
+        builder.Property(m => m.SmtpHost)
             .HasMaxLength(100)
             .IsRequired();
 
-        builder.Property(m => m.Porta)
+        builder.Property(m => m.SmtpPort)
+            .IsRequired();
+
+        builder.Property(m => m.SmtpEnableSsl)
+            .HasDefaultValue(true)
             .IsRequired();
 
         builder.Property(p => p.Cep)

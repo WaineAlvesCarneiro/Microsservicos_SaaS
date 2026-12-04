@@ -13,7 +13,6 @@ namespace Identity.Application.Features.Auth.Commands.Create;
 public record CreateCommandHandlerAuthUser(
     IAuthUserRepository repository,
     IMensageriaService mensageriaService,
-    IEmailTemplateService emailTemplateService,
     ILogger<CreateCommandHandlerAuthUser> logger)
         : IRequestHandler<CreateCommandAuthUser, Result<AuthUserDto>>
 {
@@ -22,30 +21,35 @@ public record CreateCommandHandlerAuthUser(
         int quantidadeDeCaracteresSenhaAleatoria = 5;
         string senhaTemporaria = PasswordHasher.GerarSenhaAleatoria(quantidadeDeCaracteresSenhaAleatoria);
         AuthUser dado = request.ToEntity(senhaTemporaria);
+        await EnviarEmailBoasVindasAsync(dado, senhaTemporaria, request.NomeRemetente);
         await repository.CreateAsync(dado, cancellationToken);
-
-        await EnviarEmailBoasVindasAsync(dado, senhaTemporaria);
 
         return Result<AuthUserDto>.Success(dado.ToDto(), "Usuário criado com sucesso.");
     }
 
-    private async Task EnviarEmailBoasVindasAsync(AuthUser dado, string senhaTemporaria)
+    private async Task EnviarEmailBoasVindasAsync(AuthUser dado, string senhaTemporaria, string? nomeRemetente)
     {
         try
         {
-            var corpoEmail = emailTemplateService.GerarBoasVindasUsuario(dado.UserName, senhaTemporaria);
             var emailRequest = new EnvioEmailRequest(
                 dado.Email,
-                "Bem-vindo ao Sistema",
-                corpoEmail,
-                dado.TenancyId
-            );
+                dado.TenancyId,
+                "PrimeiroAcesso",
+                new Dictionary<string, object?>
+                {
+                    ["nome"] = dado.UserName,
+                    ["senhaTemporaria"] = senhaTemporaria,
+                    ["nomeRemetente"] = nomeRemetente
+                });
 
             await mensageriaService.PublicarMensagemAsync(emailRequest);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "[Create AuthUser] Falha ao enfileirar e-mail para {Email}", dado.Email);
+            logger.LogError(
+                "[Create AuthUser] Falha ao enfileirar e-mail. ErrorType={ErrorType}",
+                ex.GetType().Name);
+            throw;
         }
     }
 }
