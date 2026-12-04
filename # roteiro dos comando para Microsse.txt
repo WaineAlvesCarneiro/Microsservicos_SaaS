@@ -19,14 +19,10 @@ docker build -t api:latest -f Identity.API/Dockerfile .
 docker stack deploy -c docker-compose.yml identity
 
 cd D:\Projetos\Microsservicos_SaaS\MessagingService\
+.\0-Cleanup-Local-Secrets.ps1
 .\1-Configure-Local-Secrets.ps1
 
 Docker secret ls
-
-Get-ChildItem . -Recurse -Directory | Where-Object { $_.Name -in @('bin','obj') } | Remove-Item -Recurse -Force
-dotnet build
-
-cd D:\Projetos\Microsservicos_SaaS\MessagingService\
 
 Get-ChildItem . -Recurse -Directory | Where-Object { $_.Name -in @('bin','obj') } | Remove-Item -Recurse -Force
 dotnet build

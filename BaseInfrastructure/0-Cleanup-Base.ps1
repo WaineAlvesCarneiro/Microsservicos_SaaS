@@ -130,14 +130,22 @@ if ($BUILD_ID_INFRA) {
     docker buildx history rm $BUILD_ID_INFRA
 }
 
-# Remover imagens Docker (opcional)
 # Identity Images
 docker image rm api
+
+# Remover imagens Docker (opcional)
 # IdentityService
 Write-Host "Removendo IdentityService..." -ForegroundColor Yellow
 $BUILD_ID_IDENTITY = (docker buildx history ls | Select-String "IdentityService" | ForEach-Object { ($_ -split '\s+')[0] })
 if ($BUILD_ID_IDENTITY) {
     docker buildx history rm $BUILD_ID_IDENTITY
+}
+
+# MessagingService
+Write-Host "Removendo MessagingService..." -ForegroundColor Yellow
+$BUILD_ID_MESSAGING = (docker buildx history ls | Select-String "MessagingService" | ForEach-Object { ($_ -split '\s+')[0] })
+if ($BUILD_ID_MESSAGING) {
+    docker buildx history rm $BUILD_ID_MESSAGING
 }
 
 docker buildx prune -af
