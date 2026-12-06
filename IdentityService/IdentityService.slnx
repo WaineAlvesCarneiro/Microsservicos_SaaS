@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/Itens de Solução/">
+    <File Path="BaseIdentity/0-Cleanup-Identity.ps1" />
+    <File Path="BaseIdentity/1-Criar-Secrets-Identity.ps1" />
+    <File Path="BaseIdentity/development_messaging_identity_api_key.txt" />
+    <File Path="docker-compose.yml" />
+    <File Path="global.json" />
+  </Folder>
+  <Project Path="Identity.API/Identity.API.csproj" Id="712edb98-053c-43cc-929d-4a32e7dbb07d" />
+  <Project Path="Identity.Application.Tests/Identity.Application.Tests.csproj" Id="a938b689-0995-4c9b-a5ed-a2edbb11d7aa" />
+  <Project Path="Identity.Application/Identity.Application.csproj" Id="ceae3ec0-7a0e-4214-94a0-0e7b1de92b73" />
+  <Project Path="Identity.Domain.Tests/Identity.Domain.Tests.csproj" Id="72c17123-ee6f-42c0-b7ff-fc801e75b05b" />
+  <Project Path="Identity.Domain/Identity.Domain.csproj" Id="e7a891af-2768-4040-b158-3c6159da5f41" />
+  <Project Path="Identity.Infrastructure/Identity.Infrastructure.csproj" Id="88c312a6-5121-4015-aca6-76eef6b2a773" />
+  <Project Path="Identity.Integration.Tests/Identity.Integration.Tests.csproj" Id="7552b23b-79ce-4fe0-b61a-fa80083f6132" />
+</Solution>
