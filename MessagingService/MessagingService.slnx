@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Itens de Solução/">
+    <File Path="0-Cleanup-Local-Secrets.ps1" />
     <File Path="1-Configure-Local-Secrets.ps1" />
     <File Path="docker-compose.yml" />
   </Folder>

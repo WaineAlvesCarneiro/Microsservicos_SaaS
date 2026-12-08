@@ -2,7 +2,6 @@
   <Folder Name="/Itens de Solução/">
     <File Path="BaseIdentity/0-Cleanup-Identity.ps1" />
     <File Path="BaseIdentity/1-Criar-Secrets-Identity.ps1" />
-    <File Path="BaseIdentity/development_messaging_identity_api_key.txt" />
     <File Path="docker-compose.yml" />
     <File Path="global.json" />
   </Folder>

@@ -3,17 +3,15 @@ $ErrorActionPreference = "Stop"
 
 Write-Host "Iniciando limpeza do worker..." -ForegroundColor Cyan
 
-# CARREGAR .ENV
+# CARREGAR CONFIGURACAO LOCAL, SE DISPONIVEL
 $repositoryRoot = Split-Path $PSScriptRoot -Parent
 $baseEnvPath = Join-Path $repositoryRoot "BaseInfrastructure\.env"
-if (-not (Test-Path -LiteralPath $baseEnvPath -PathType Leaf)) {
-	throw "BaseInfrastructure .env file was not found."
-}
-
 $environment = @{}
-Get-Content -LiteralPath $baseEnvPath | ForEach-Object {
-	if ($_ -match '^\s*([^#=]+?)\s*=\s*(.*?)\s*$') {
-		$environment[$matches[1]] = $matches[2]
+if (Test-Path -LiteralPath $baseEnvPath -PathType Leaf) {
+	Get-Content -LiteralPath $baseEnvPath | ForEach-Object {
+		if ($_ -match '^\s*([^#=]+?)\s*=\s*(.*?)\s*$') {
+			$environment[$matches[1]] = $matches[2]
+		}
 	}
 }
 
@@ -56,10 +54,4 @@ if ($BUILD_ID_MESSAGING) {
     docker buildx history rm $BUILD_ID_MESSAGING
 }
 
-docker buildx prune -af
-docker builder prune -af
-# docker system prune -af --volumes
-
-# docker buildx history ls
-
-Write-Host "Essa etapa foi concluida com sucesso." -ForegroundColor Green
+Write-Host "A limpeza do MessagingService foi concluida." -ForegroundColor Green

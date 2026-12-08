@@ -23,7 +23,8 @@ services:
       SqlServer__UserName__File: /run/secrets/sql_sa_user_name
       SqlServer__Password__File: /run/secrets/sql_sa_password
 
-      Jwt__Key__File: /run/secrets/jwt_key
+      Jwt__PrivateKeyFile: /run/secrets/jwt_private_key
+      Jwt__PublicKeyFile: /run/secrets/jwt_public_key
       Jwt__Issuer: Identity.API
       Jwt__Audience: Identity.API
       Jwt__ExpireMinutes: 15
@@ -68,7 +69,8 @@ services:
       - email_app_password
       - sql_sa_user_name
       - sql_sa_password
-      - jwt_key
+      - jwt_private_key
+      - jwt_public_key
       - rabbitmq_user_name
       - rabbitmq_password
       - admin_user_name
@@ -95,7 +97,10 @@ secrets:
   email_app_password:
     external: true
 
-  jwt_key:
+  jwt_private_key:
+    external: true
+
+  jwt_public_key:
     external: true
 
   sql_sa_user_name:

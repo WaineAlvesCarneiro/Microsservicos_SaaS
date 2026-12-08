@@ -3,7 +3,7 @@ Set-StrictMode -Version Latest
 
 $repositoryRoot = Split-Path $PSScriptRoot -Parent
 $workerPath = Join-Path $PSScriptRoot "MessagingService.Worker"
-$identityKeyPath = Join-Path $repositoryRoot "IdentityService\development_messaging_identity_api_key.txt"
+$identityKeyPath = Join-Path $repositoryRoot "IdentityService\SecretsTxt\secrets_messaging_identity_api_key.txt"
 $baseEnvPath = Join-Path $repositoryRoot "BaseInfrastructure\.env"
 
 if (-not (Test-Path -LiteralPath $workerPath -PathType Container))

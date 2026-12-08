@@ -1,0 +1,15 @@
+.git
+.vs
+.vscode
+**/bin
+**/obj
+GatewayYarp.Tests
+**/*.user
+**/*.suo
+**/.env
+**/.env.*
+**/*secret*
+**/*Secret*
+**/*.pfx
+**/*.p12
+**/*.key

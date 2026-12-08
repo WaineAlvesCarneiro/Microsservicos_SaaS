@@ -1,5 +1,7 @@
 ﻿using Identity.Integration.Tests.Commons;
 using Identity.Infrastructure.Data;
+using System.IdentityModel.Tokens.Jwt;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Headers;
@@ -42,6 +44,16 @@ public class AuthIntegrationTests : BaseIntegrationTest
         var loginPayload = await loginResponse.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
         var accessToken = loginPayload.GetProperty("accessToken").GetString();
         Assert.False(string.IsNullOrWhiteSpace(accessToken));
+
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(accessToken);
+        Assert.Equal(SecurityAlgorithms.RsaSha256, jwt.Header.Alg);
+        Assert.False(string.IsNullOrWhiteSpace(jwt.Subject));
+        Assert.False(string.IsNullOrWhiteSpace(jwt.Id));
+        Assert.Contains(jwt.Claims, claim => claim.Type == "iat");
+        Assert.Contains(jwt.Claims, claim => claim.Type == "tenant_id");
+        Assert.Contains(jwt.Claims, claim => claim.Type == "role");
+        Assert.Contains(jwt.Claims, claim => claim.Type == "token_version");
+        Assert.DoesNotContain(jwt.Claims, claim => claim.Type is "TenancyId" or "tokenVersion");
 
         using (var scope = _factory.Services.CreateScope())
         {

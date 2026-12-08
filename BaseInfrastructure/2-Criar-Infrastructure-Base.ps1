@@ -74,9 +74,6 @@ Get-Content $envFile | ForEach-Object {
 $requiredSecrets = @(
     "sql_sa_user_name",
     "sql_sa_password",
-    "jwt_key",
-    "admin_user_name",
-    "admin_password",
     "rabbitmq_password",
     "rabbitmq_user_name"
 )

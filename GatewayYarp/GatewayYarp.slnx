@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/Itens de Solução/">
+    <File Path="Directory.Build.props" />
+    <File Path="docker-compose.yml" />
+    <File Path="docker-stack.yml" />
+    <File Path="Dockerfile" />
+  </Folder>
+  <Project Path="GatewayYarp.API/GatewayYarp.API.csproj" />
+  <Project Path="GatewayYarp.Infrastructure/GatewayYarp.Infrastructure.csproj" />
+  <Project Path="GatewayYarp.Shared/GatewayYarp.Shared.csproj" />
+  <Project Path="GatewayYarp.Tests/GatewayYarp.Tests.csproj" />
+</Solution>

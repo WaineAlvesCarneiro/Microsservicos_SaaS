@@ -361,3 +361,18 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Chaves privadas
+*.pem
+
+# Arquivos de segredo
+*.txt
+
+# Manter templates de exemplo
+!*.txt.example
+
+# Data Protection Keys do ASP.NET
+Microsservicos_SaaS/IdentityService/keys/
+
+# Opcional: XMLs de chaves
+**/keys/*.xml

@@ -1,0 +1,60 @@
+services:
+  gateway:
+    image: ${GATEWAY_IMAGE:?Set GATEWAY_IMAGE to a versioned registry image}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Swarm
+      ASPNETCORE_URLS: http://+:8080
+      Gateway__PublicBaseUrl: ${GATEWAY_PUBLIC_URL:?Set GATEWAY_PUBLIC_URL}
+      Observability__OtlpEndpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
+      Security__AllowedCorsOrigins__0: ${GATEWAY_CORS_ORIGIN:?Set GATEWAY_CORS_ORIGIN}
+      ReverseProxy__Clusters__identity__Destinations__identity-api__Address: ${IDENTITY_API_URL:-http://identity_api:8081}
+    secrets:
+      - jwt_public_key
+    networks:
+      - infra_net
+    ports:
+      - target: 8080
+        published: 8080
+        protocol: tcp
+        mode: ingress
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        monitor: 30s
+        failure_action: rollback
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        monitor: 30s
+        failure_action: pause
+        order: stop-first
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+
+secrets:
+  jwt_public_key:
+    external: true
+
+networks:
+  infra_net:
+    external: true
+    name: infra_net

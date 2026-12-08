@@ -12,6 +12,26 @@ function Invoke-Docker {
     }
 }
 
+$secrets = @{
+    "sql_sa_user_name"   = Join-Path $PSScriptRoot "BaseSecretsTxt\secrets_sql_sa_user_name.txt"
+    "sql_sa_password"    = Join-Path $PSScriptRoot "BaseSecretsTxt\secrets_sql_sa_password.txt"
+    "rabbitmq_user_name" = Join-Path $PSScriptRoot "BaseSecretsTxt\secrets_rabbitmq_user_name.txt"
+    "rabbitmq_password"  = Join-Path $PSScriptRoot "BaseSecretsTxt\secrets_rabbitmq_password.txt"
+}
+
+foreach ($secret in $secrets.GetEnumerator()) {
+    $name = $secret.Key
+    $file = $secret.Value
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+        throw "Arquivo de secret nao encontrado: $file. Copie o modelo .txt.example para .txt e preencha o valor local."
+    }
+
+    $secretValue = (Get-Content -LiteralPath $file -Raw).Trim()
+    if ([string]::IsNullOrWhiteSpace($secretValue) -or $secretValue -match '^CHANGE_ME(?:_|$)') {
+        throw "Preencha um valor valido para o secret '$name' em: $file"
+    }
+}
+
 # VALIDAR DOCKER
 if (-not (Get-Command docker -ErrorAction SilentlyContinue))
 {
@@ -45,31 +65,6 @@ else
     Write-Host "Docker Swarm ja esta ativo." -ForegroundColor Gray
 }
 
-# CARREGAR .ENV
-$envFile = Join-Path $PSScriptRoot ".env"
-$configuration = @{}
-
-if (Test-Path $envFile)
-{
-    Get-Content $envFile | ForEach-Object {
-        if ($_ -match '^(.*?)=(.*)$')
-        {
-            $configuration[$matches[1].Trim()] = $matches[2].Trim()
-        }
-    }
-}
-
-# DEFINIR SECRETS
-$secrets = @{
-    "sql_sa_user_name"   = Join-Path $PSScriptRoot "BaseSecretsTxt\secrets_sql_sa_user_name.txt"
-    "sql_sa_password"    = Join-Path $PSScriptRoot "BaseSecretsTxt\secrets_sql_sa_password.txt"
-    "jwt_key"            = Join-Path $PSScriptRoot "BaseSecretsTxt\secrets_jwt_key.txt"
-    "admin_user_name"    = Join-Path $PSScriptRoot "BaseSecretsTxt\secrets_admin_user_name.txt"
-    "admin_password"     = Join-Path $PSScriptRoot "BaseSecretsTxt\secrets_admin_password.txt"
-    "rabbitmq_user_name" = Join-Path $PSScriptRoot "BaseSecretsTxt\secrets_rabbitmq_user_name.txt"
-    "rabbitmq_password"  = Join-Path $PSScriptRoot "BaseSecretsTxt\secrets_rabbitmq_password.txt"
-}
-
 # CRIAR SECRETS
 foreach ($secret in $secrets.GetEnumerator())
 {
@@ -90,9 +85,14 @@ foreach ($secret in $secrets.GetEnumerator())
         throw "Arquivo de secret nao encontrado: $file"
     }
 
-    if ([string]::IsNullOrWhiteSpace((Get-Content -LiteralPath $file -Raw)))
+    $secretValue = (Get-Content -LiteralPath $file -Raw).Trim()
+    if ([string]::IsNullOrWhiteSpace($secretValue))
     {
         throw "Arquivo de secret vazio: $file"
+    }
+    if ($secretValue -match '^CHANGE_ME(?:_|$)')
+    {
+        throw "Substitua o valor de exemplo antes de criar o secret '$name': $file"
     }
 
     Write-Host "Criando Docker Secret '$name'..." -ForegroundColor Green

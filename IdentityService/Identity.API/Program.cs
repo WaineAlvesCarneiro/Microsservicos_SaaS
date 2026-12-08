@@ -6,6 +6,7 @@ using Identity.Domain.Interfaces;
 using Identity.Infrastructure.Configs;
 using Identity.Infrastructure.Configurations;
 using Identity.Infrastructure.Data;
+using Identity.Infrastructure.ServicesJWT;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
@@ -53,7 +54,8 @@ builder.Services.AddAppCorsPolicy(
     builder.Configuration);
 
 builder.Services.AddJwtAuthentication(
-    builder.Configuration);
+    builder.Configuration,
+    builder.Environment);
 builder.Services.AddAppAuthorizationPolicies();
 
 builder.Services
@@ -65,6 +67,7 @@ builder.Services.AddAppJsonOptions();
 builder.Services.AddSwaggerAndSecurity();
 
 var app = builder.Build();
+app.Services.GetRequiredService<TokenService>();
 
 app.MapHealthChecks("/health");
 app.MapGet("/", () => Results.Redirect("/swagger"));

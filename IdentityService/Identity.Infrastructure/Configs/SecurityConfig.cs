@@ -6,18 +6,18 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using Identity.Infrastructure.Security;
 
 namespace Identity.Infrastructure.Configs;
 
 public static class SecurityConfig
 {
-    private const int MinJwtKeyLength = 32;
-
     private static readonly string[] RolesPermitidas =
     [
         TipoRole.Suporte.ToString(),
@@ -25,9 +25,26 @@ public static class SecurityConfig
         TipoRole.Porteiro.ToString()
     ];
 
-    public static void AddJwtAuthentication(this IServiceCollection services, IConfiguration configuration)
+    public static void AddJwtAuthentication(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
-        var key = GetJwtKey(configuration);
+        var issuer = configuration["Jwt:Issuer"];
+        var audience = configuration["Jwt:Audience"];
+        if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(audience))
+            throw new InvalidOperationException("Jwt:Issuer and Jwt:Audience are required.");
+
+        var key = JwtRsaKeyLoader.LoadPublicKey(
+            configuration["Jwt:PublicKeyFile"],
+            environment.ContentRootPath);
+        using (var privateKey = JwtRsaKeyLoader.LoadPrivateKey(
+                   configuration["Jwt:PrivateKeyFile"],
+                   environment.ContentRootPath))
+        {
+            if (!JwtRsaKeyLoader.MatchesPublicKey(privateKey, key))
+                throw new InvalidOperationException("JWT private and public keys do not form a matching RSA key pair.");
+        }
 
         services.AddAuthentication(options =>
         {
@@ -39,22 +56,6 @@ public static class SecurityConfig
         });
     }
 
-    private static byte[] GetJwtKey(IConfiguration configuration)
-    {
-        var jwtKey = configuration["Jwt:Key"];
-        if (string.IsNullOrWhiteSpace(jwtKey))
-            throw new InvalidOperationException("Jwt:Key não configurada.");
-
-        var keyBytes = Encoding.UTF8.GetBytes(jwtKey);
-
-        if (keyBytes.Length < MinJwtKeyLength)
-        {
-            throw new InvalidOperationException($"Jwt:Key inválida. Tamanho mínimo: {MinJwtKeyLength} bytes.");
-        }
-
-        return keyBytes;
-    }
-
     private static void ConfigureAuthenticationSchemes(AuthenticationOptions options)
     {
         options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -62,26 +63,31 @@ public static class SecurityConfig
         options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
     }
 
-    private static void ConfigureJwtBearerOptions(JwtBearerOptions options, IConfiguration configuration, byte[] key)
+    private static void ConfigureJwtBearerOptions(JwtBearerOptions options, IConfiguration configuration, RSA key)
     {
+        options.MapInboundClaims = false;
         options.SaveToken = false;
         options.TokenValidationParameters = BuildTokenValidationParameters(configuration, key);
         options.Events = BuildJwtBearerEvents();
     }
 
-    private static TokenValidationParameters BuildTokenValidationParameters(IConfiguration configuration, byte[] key)
+    private static TokenValidationParameters BuildTokenValidationParameters(IConfiguration configuration, RSA key)
     {
         return new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(key),
+            IssuerSigningKey = new RsaSecurityKey(key),
             ValidateIssuer = true,
             ValidIssuer = configuration["Jwt:Issuer"],
             ValidateAudience = true,
             ValidAudience = configuration["Jwt:Audience"],
             ValidateLifetime = true,
+            RequireExpirationTime = true,
+            RequireSignedTokens = true,
+            ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
             ClockSkew = TimeSpan.Zero,
-            RequireExpirationTime = true
+            NameClaimType = AuthClaims.Subject,
+            RoleClaimType = AuthClaims.Role
         };
     }
 
@@ -99,20 +105,26 @@ public static class SecurityConfig
             {
                 var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<JwtBearerEvents>>();
                 var principal = context.Principal;
-                var username = principal?.Identity?.Name;
+                var username = principal?.FindFirst(AuthClaims.Subject)?.Value;
+                var jwtId = principal?.FindFirst(AuthClaims.JwtId)?.Value;
+                var issuedAtClaim = principal?.FindFirst(AuthClaims.IssuedAt)?.Value;
                 var versionClaim = principal?.FindFirst(AuthClaims.TokenVersion)?.Value;
-                var roleClaim = principal?.FindFirst(ClaimTypes.Role)?.Value;
+                var roleClaim = principal?.FindFirst(AuthClaims.Role)?.Value;
                 var userStatusClaim = principal?.FindFirst(AuthClaims.StatusAtivo)?.Value;
                 var tenancyStatusClaim = principal?.FindFirst(AuthClaims.TenancyAtiva)?.Value;
                 var tenancyIdClaim = principal?.FindFirst(AuthClaims.TenancyId)?.Value;
 
                 if (string.IsNullOrWhiteSpace(username) ||
+                    string.IsNullOrWhiteSpace(jwtId) ||
+                    !long.TryParse(issuedAtClaim, out var issuedAt) ||
+                    issuedAt < 0 || issuedAt > DateTimeOffset.UtcNow.ToUnixTimeSeconds() ||
                     !int.TryParse(versionClaim, out var tokenVersion) ||
                     tokenVersion < 0 ||
                     string.IsNullOrWhiteSpace(roleClaim) ||
                     string.IsNullOrWhiteSpace(userStatusClaim) ||
                     string.IsNullOrWhiteSpace(tenancyStatusClaim) ||
-                    !long.TryParse(tenancyIdClaim, out var tokenTenancyId))
+                    !long.TryParse(tenancyIdClaim, out var tokenTenancyId) ||
+                    tokenTenancyId <= 0)
                 {
                     logger.LogWarning("JWT rejeitado por ausência de identidade ou versão válida.");
                     context.Fail("Token version claim is missing or invalid.");

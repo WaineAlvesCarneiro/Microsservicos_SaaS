@@ -9,7 +9,7 @@ Implementar uma arquitetura de microsserviços utilizando:
 SQL Server
 RabbitMQ
 Docker
-YARP Gateway
+Api Gateway
 Angular
 ```
 
@@ -20,11 +20,11 @@ Microsservicos_SaaS
 │
 ├── MessagingService
 │
-├── YarpGateway
-│
-├── IdentityFrontEnd
+├── GatewayYarp
 │
 ├── CondominioService
+│
+├── IdentityFrontEnd
 │
 └── CondominioFrontEnd
 ```

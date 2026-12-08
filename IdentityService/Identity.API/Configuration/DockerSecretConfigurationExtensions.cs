@@ -6,7 +6,6 @@ public static class DockerSecretConfigurationExtensions
     [
         "Smtp:Password",
         "OwnerCompany:Email",
-        "Jwt:Key",
         "SqlServer:UserName",
         "SqlServer:Password",
         "RabbitMq:UserName",

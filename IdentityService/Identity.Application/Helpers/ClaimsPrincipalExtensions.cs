@@ -25,7 +25,7 @@ public static class ClaimsPrincipalExtensions
             : 0;
 
     public static string GetUserName(this ClaimsPrincipal user) =>
-        user.FindFirst(ClaimTypes.Name)?.Value ?? string.Empty;
+        user.FindFirst(AuthClaims.Subject)?.Value ?? string.Empty;
 
     public static TipoUserAtivo? GetUserStatus(this ClaimsPrincipal user) =>
         user.Claims.FirstOrDefault(c => c.Type == AuthClaims.StatusAtivo) is { } statusClaim
@@ -34,7 +34,7 @@ public static class ClaimsPrincipalExtensions
         : null;
 
     public static TipoRole? GetUserRole(this ClaimsPrincipal user) =>
-        user.FindFirst(ClaimTypes.Role) is { } roleClaim
+        user.FindFirst(AuthClaims.Role) is { } roleClaim
         && Enum.TryParse<TipoRole>(roleClaim.Value, out var result)
         ? result
         : null;

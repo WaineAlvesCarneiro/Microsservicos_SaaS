@@ -1,0 +1,31 @@
+services:
+  gateway:
+    image: ${GATEWAY_IMAGE:-gateway-yarp:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5005:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ASPNETCORE_URLS: http://+:8080
+      Observability__OtlpEndpoint: http://otel-collector:4317
+    secrets:
+      - jwt_public_key
+    networks:
+      - infra_net
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+secrets:
+  jwt_public_key:
+    external: true
+
+networks:
+  infra_net:
+    external: true
+    name: infra_net
