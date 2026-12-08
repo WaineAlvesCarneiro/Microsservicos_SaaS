@@ -23,6 +23,7 @@ internal sealed class GatewayWebApplicationFactory(string identityAddress, int r
                 ["Jwt:Audience"] = Builders.TestJwtBuilder.Audience,
                 ["Jwt:PublicKeyFile"] = Builders.TestJwtBuilder.PublicKeyFile,
                 ["Observability:Enabled"] = "false",
+                ["Observability:OtlpEndpoint"] = "not-an-endpoint",
                 ["Security:RateLimitPermitLimit"] = rateLimitPermitLimit.ToString(),
                 ["Security:RateLimitWindowSeconds"] = "60",
                 ["Security:RateLimitQueueLimit"] = "0",

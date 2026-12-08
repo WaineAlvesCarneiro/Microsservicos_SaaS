@@ -23,4 +23,6 @@ RUN dotnet publish "./Identity.API.csproj" -c $BUILD_CONFIGURATION -o /app/publi
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD curl --fail --silent http://127.0.0.1:8081/health/live || exit 1
 ENTRYPOINT ["dotnet", "Identity.API.dll"]

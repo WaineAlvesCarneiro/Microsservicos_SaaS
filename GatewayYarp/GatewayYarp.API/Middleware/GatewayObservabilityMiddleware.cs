@@ -36,7 +36,7 @@ public sealed class GatewayObservabilityMiddleware
             ? value?.ToString()
             : context.TraceIdentifier;
 
-        using var activity = ActivitySource.StartActivity("GatewayProxyRequest", ActivityKind.Server);
+        using var activity = ActivitySource.StartActivity("GatewayProxyRequest", ActivityKind.Internal);
         activity?.SetTag("gateway.correlation_id", correlationId);
         activity?.SetTag("gateway.tenant_id", tenantContext.TenantId?.ToString());
         activity?.SetTag("http.request.method", context.Request.Method);
@@ -49,25 +49,32 @@ public sealed class GatewayObservabilityMiddleware
             ["TraceId"] = Activity.Current?.TraceId.ToString()
         }))
         {
-            _logger.LogInformation("Gateway request started: {Method} {Path}", context.Request.Method, context.Request.Path);
-
-            await _next(context);
-
-            stopwatch.Stop();
-            var metricTags = new TagList
+            var requestFailed = false;
+            try
             {
-                { "http.request.method", context.Request.Method },
-                { "http.response.status_code", context.Response.StatusCode },
-                { "gateway.tenant_id", tenantContext.TenantId?.ToString() ?? "anonymous" }
-            };
-            RequestCounter.Add(1, metricTags);
-            RequestDuration.Record(stopwatch.Elapsed.TotalMilliseconds, metricTags);
-
-            activity?.SetTag("http.response.status_code", context.Response.StatusCode);
-            _logger.LogInformation("Gateway request completed: {Method} {Path} with status {StatusCode}",
-                context.Request.Method,
-                context.Request.Path,
-                context.Response.StatusCode);
+                await _next(context);
+            }
+            catch
+            {
+                requestFailed = true;
+                activity?.SetStatus(ActivityStatusCode.Error);
+                throw;
+            }
+            finally
+            {
+                stopwatch.Stop();
+                var statusCode = requestFailed && !context.Response.HasStarted
+                    ? StatusCodes.Status500InternalServerError
+                    : context.Response.StatusCode;
+                var metricTags = new TagList
+                {
+                    { "http.request.method", context.Request.Method },
+                    { "http.response.status_code", statusCode }
+                };
+                RequestCounter.Add(1, metricTags);
+                RequestDuration.Record(stopwatch.Elapsed.TotalMilliseconds, metricTags);
+                activity?.SetTag("http.response.status_code", statusCode);
+            }
         }
     }
 }

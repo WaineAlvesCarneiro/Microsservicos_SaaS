@@ -49,9 +49,42 @@ public sealed class EmailQueueConsumer(
                 var message = JsonSerializer.Deserialize<EmailMessageDto>(delivery.Body.ToArray(), JsonOptions)
                     ?? throw new InvalidDataException("Payload de e-mail vazio.");
 
+                if ((message.MessageId is null || message.MessageId == Guid.Empty) &&
+                    Guid.TryParse(delivery.BasicProperties.MessageId, out var envelopeMessageId))
+                {
+                    message.MessageId = envelopeMessageId;
+                }
+
                 await using var scope = scopeFactory.CreateAsyncScope();
                 var handler = scope.ServiceProvider.GetRequiredService<SendEmailHandler>();
-                await handler.HandleAsync(new SendEmailCommand(message), cancellationToken);
+
+                for (var attempt = 1; attempt <= 3; attempt++)
+                {
+                    try
+                    {
+                        await handler.HandleAsync(new SendEmailCommand(message), cancellationToken);
+                        break;
+                    }
+                    catch (InvalidDataException)
+                    {
+                        throw;
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception exception) when (attempt < 3)
+                    {
+                        logger.LogWarning(
+                            exception,
+                            "Falha transitória no processamento da mensagem de e-mail. DeliveryTag={DeliveryTag}, MessageId={MessageId}, Attempt={Attempt}/3",
+                            delivery.DeliveryTag,
+                            message.MessageId,
+                            attempt);
+                        await Task.Delay(TimeSpan.FromSeconds(2 * attempt), cancellationToken);
+                    }
+                }
+
                 await channel.BasicAckAsync(
                     delivery.DeliveryTag,
                     multiple: false,

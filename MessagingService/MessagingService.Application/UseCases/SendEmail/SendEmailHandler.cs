@@ -60,9 +60,8 @@ public sealed class SendEmailHandler(
 
     private static EmailMessage Map(EmailMessageDto dto)
     {
-        var messageId = dto.MessageId.GetValueOrDefault();
-        if (messageId == Guid.Empty)
-            messageId = Guid.NewGuid();
+        var messageId = dto.MessageId
+            ?? throw new InvalidDataException("MessageId inválido.");
 
         var eventType = string.IsNullOrWhiteSpace(dto.EventType)
             ? dto.TipoNotificacao

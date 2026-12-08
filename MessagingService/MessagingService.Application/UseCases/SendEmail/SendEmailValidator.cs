@@ -17,7 +17,7 @@ public sealed class SendEmailValidator
         if (message.TenancyId <= 0)
             return "TenancyId inválido.";
 
-        if (message.MessageId is Guid messageId && messageId == Guid.Empty)
+        if (message.MessageId is not Guid messageId || messageId == Guid.Empty)
             return "MessageId inválido.";
 
         if (message.Assunto?.Length > 200 || message.Corpo?.Length > 100_000)

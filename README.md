@@ -1,5 +1,7 @@
 ## Projeto em Desenvolvimento ainda não concluído
 
+# Observação o frontend ainda não foi adicionado na pasta Microsservicos_SaaS
+
 # PROJETO: Microsservicos_SaaS
 
 ## OBJETIVO

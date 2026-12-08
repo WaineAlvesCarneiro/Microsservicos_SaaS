@@ -12,7 +12,11 @@ builder.Logging.Configure(options =>
 
 if (!builder.Environment.IsDevelopment())
 {
-    builder.Logging.AddJsonConsole();
+    builder.Logging.AddJsonConsole(options => options.IncludeScopes = true);
+}
+else
+{
+    builder.Logging.AddConsole(options => options.IncludeScopes = true);
 }
 
 builder.Configuration

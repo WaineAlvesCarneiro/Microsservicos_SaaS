@@ -9,13 +9,16 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
       ASPNETCORE_URLS: http://+:8080
-      Observability__OtlpEndpoint: http://otel-collector:4317
+      ReverseProxy__Clusters__identity__Destinations__identity-api__Address: ${IDENTITY_API_URL:-http://api:8081}
+      Observability__Enabled: ${GATEWAY_OBSERVABILITY_ENABLED:-false}
+      Observability__OtlpEndpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4317}
     secrets:
       - jwt_public_key
     networks:
       - infra_net
+      - gateway_identity_net
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health/ready"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -29,3 +32,6 @@ networks:
   infra_net:
     external: true
     name: infra_net
+  gateway_identity_net:
+    external: true
+    name: gateway_identity_net

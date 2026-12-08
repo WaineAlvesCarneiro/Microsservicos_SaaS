@@ -3,6 +3,8 @@
     <File Path="0-Cleanup-Local-Secrets.ps1" />
     <File Path="1-Configure-Local-Secrets.ps1" />
     <File Path="docker-compose.yml" />
+    <File Path="Directory.Build.props" />
+    <File Path="README.md" />
   </Folder>
   <Project Path="MessagingService.Application/MessagingService.Application.csproj" Id="73ae9356-0f7b-460d-8973-76c21ba38f8d" />
   <Project Path="MessagingService.Domain/MessagingService.Domain.csproj" Id="a0657061-3009-4ce3-9aa6-de224a6686df" />

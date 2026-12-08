@@ -149,7 +149,8 @@ public class AuthController(
     [HttpGet]
     public async Task<IActionResult> Get(CancellationToken cancellationToken, [FromQuery] long TenancyId = 0)
     {
-        var result = await mediator.Send(new GetAllQueryAuthUser(TenancyId: TenancyId), cancellationToken);
+        var effectiveTenancyId = User.IsSuporte() ? TenancyId : User.GetTenancyId();
+        var result = await mediator.Send(new GetAllQueryAuthUser(TenancyId: effectiveTenancyId), cancellationToken);
 
         return result.Sucesso
             ? Ok(new { sucesso = true, dados = result.Dados })
@@ -166,12 +167,13 @@ public class AuthController(
         [FromQuery] long TenancyId = 0,
         [FromQuery] string? userName = null)
     {
+        var effectiveTenancyId = User.IsSuporte() ? TenancyId : User.GetTenancyId();
         var query = new GetAllPagedQueryAuthUser(
             Page: page,
             PageSize: pageSize,
             SortBy: sortBy ?? "Id",
             Direction: direction ?? "ASC",
-            TenancyId: TenancyId,
+            TenancyId: effectiveTenancyId,
             UserName: userName);
 
         var result = await mediator.Send(query, cancellationToken);
@@ -187,6 +189,9 @@ public class AuthController(
     {
         var result = await mediator.Send(new GetByIdQueryAuthUser(id), cancellationToken);
 
+        if (result.Sucesso && !User.IsSuporte() && result.Dados?.TenancyId != User.GetTenancyId())
+            return NotFound(new { sucesso = false, erro = "Usuário não encontrado." });
+
         return result.Sucesso
             ? Ok(new { sucesso = true, dados = result.Dados })
             : NotFound(new { sucesso = false, erro = result.Mensagem });
@@ -196,6 +201,9 @@ public class AuthController(
     [HttpPost("criar-usuario")]
     public async Task<IActionResult> Post([FromBody] CreateCommandAuthUser command, CancellationToken cancellationToken)
     {
+        if (!User.IsSuporte())
+            command.TenancyId = User.GetTenancyId();
+
         command.NomeRemetente = User.Identity?.Name;
         var result = await mediator.Send(command, cancellationToken);
 
@@ -217,7 +225,10 @@ public class AuthController(
             return BadRequest("O ID da URL não corresponde ao ID do corpo da requisição.");
 
         if (!User.IsSuporte())
+        {
             command.Role = null;
+            command.TenancyId = User.GetTenancyId();
+        }
 
         command.NomeRemetente = User.Identity?.Name;
         var result = await mediator.Send(command, cancellationToken);

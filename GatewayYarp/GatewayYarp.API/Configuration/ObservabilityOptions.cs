@@ -22,5 +22,8 @@ public sealed class ObservabilityOptions
     [Range(0.0, 1.0)]
     public double SamplingRatio { get; init; } = 1.0;
 
-    public bool Enabled { get; init; } = true;
+    [Range(100, 30000)]
+    public int ExportTimeoutMilliseconds { get; init; } = 5000;
+
+    public bool Enabled { get; init; }
 }

@@ -26,6 +26,15 @@ public sealed class OptionsAndConfigurationTests
         Assert.Contains(results, result => result.MemberNames.Contains(nameof(JwtOptions.Audience)));
     }
 
+    [Fact]
+    public void ObservabilityOptions_DisablesExportersByDefaultAndUsesBoundedExportTimeout()
+    {
+        var options = new ObservabilityOptions();
+
+        Assert.False(options.Enabled);
+        Assert.Equal(5000, options.ExportTimeoutMilliseconds);
+    }
+
     [Theory]
     [InlineData(-0.1)]
     [InlineData(1.1)]

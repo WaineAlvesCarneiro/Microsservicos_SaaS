@@ -15,4 +15,5 @@ public static class GatewayClaimNames
 
     public const string ActiveValue = "Ativo";
     public const string FirstAccessCompletedValue = "false";
+    public const string FirstAccessRequiredValue = "true";
 }

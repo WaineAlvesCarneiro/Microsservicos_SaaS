@@ -4,7 +4,7 @@ namespace MessagingService.Application.DTOs;
 
 public sealed class EmailMessageDto
 {
-    public Guid? MessageId { get; init; }
+    public Guid? MessageId { get; set; }
     public string? Para { get; init; }
     public string? Assunto { get; init; }
     public string? Corpo { get; init; }

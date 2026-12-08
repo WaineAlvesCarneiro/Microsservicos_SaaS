@@ -5,6 +5,7 @@ using Identity.Application.Features.Tenancys.Commands.Update;
 using Identity.Application.Features.Tenancys.Queries.GetAll;
 using Identity.Application.Features.Tenancys.Queries.GetAllPaged;
 using Identity.Application.Features.Tenancys.Queries.GetById;
+using Identity.Application.Helpers;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,11 +16,12 @@ namespace Identity.API.Controllers;
 [Route("[controller]")]
 public class TenancyController(IMediator mediator) : ApiBaseController
 {
-    [Authorize(Policy = "AdminPolicy")]
+    [Authorize(Policy = "SuportePolicy")]
     [HttpGet]
     public async Task<IActionResult> Get(CancellationToken cancellationToken, [FromQuery] long tenancyId = 0)
     {
-        var result = await mediator.Send(new GetAllQueryTenancy(TenancyId: Convert.ToInt64(tenancyId)), cancellationToken);
+        var effectiveTenancyId = User.IsSuporte() ? tenancyId : UserTenancyId;
+        var result = await mediator.Send(new GetAllQueryTenancy(TenancyId: effectiveTenancyId), cancellationToken);
 
         return result.Sucesso
             ? Ok(new { sucesso = true, dados = result.Dados })

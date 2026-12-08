@@ -7,12 +7,16 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Threading.RateLimiting;
 using GatewayYarp.API.Middleware;
 using GatewayYarp.API.MultiTenancy;
+using GatewayYarp.API.HealthChecks;
 using OpenTelemetry.Exporter;
+using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
@@ -50,11 +54,9 @@ public static class GatewayApiServiceCollectionExtensions
             .GetSection(SecurityOptions.SectionName)
             .Get<SecurityOptions>() ?? new SecurityOptions();
 
-        services
+        var observabilityBuilder = services
             .AddOptions<ObservabilityOptions>()
-            .Bind(configuration.GetSection(ObservabilityOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+            .Bind(configuration.GetSection(ObservabilityOptions.SectionName));
 
         var observabilityOptions = configuration
             .GetSection(ObservabilityOptions.SectionName)
@@ -62,9 +64,40 @@ public static class GatewayApiServiceCollectionExtensions
 
         if (observabilityOptions.Enabled)
         {
-            var otlpProtocol = Enum.TryParse<OtlpExportProtocol>(observabilityOptions.Protocol, true, out var parsedProtocol)
-                ? parsedProtocol
-                : OtlpExportProtocol.Grpc;
+            observabilityBuilder
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            if (!Enum.TryParse<OtlpExportProtocol>(observabilityOptions.Protocol, true, out var otlpProtocol) ||
+                !Enum.IsDefined(otlpProtocol))
+            {
+                throw new InvalidOperationException(
+                    $"Observability:Protocol must be a supported OTLP protocol; received '{observabilityOptions.Protocol}'.");
+            }
+
+            if (!Uri.TryCreate(observabilityOptions.OtlpEndpoint, UriKind.Absolute, out var otlpEndpoint) ||
+                otlpEndpoint.Scheme is not ("http" or "https"))
+            {
+                throw new InvalidOperationException(
+                    "Observability:OtlpEndpoint must be an absolute HTTP or HTTPS URL when observability is enabled.");
+            }
+
+            services.AddLogging(logging => logging.AddOpenTelemetry(options =>
+            {
+                options.IncludeScopes = true;
+                options.IncludeFormattedMessage = true;
+                options.ParseStateValues = true;
+                options.SetResourceBuilder(OpenTelemetry.Resources.ResourceBuilder.CreateDefault().AddService(
+                    observabilityOptions.ServiceName,
+                    serviceNamespace: observabilityOptions.ServiceNamespace,
+                    serviceVersion: typeof(Program).Assembly.GetName().Version?.ToString() ?? "1.0.0"));
+                options.AddOtlpExporter(exporter =>
+                {
+                    exporter.Endpoint = otlpEndpoint;
+                    exporter.Protocol = otlpProtocol;
+                    exporter.TimeoutMilliseconds = observabilityOptions.ExportTimeoutMilliseconds;
+                });
+            }));
 
             services
                 .AddOpenTelemetry()
@@ -80,8 +113,9 @@ public static class GatewayApiServiceCollectionExtensions
                     .AddHttpClientInstrumentation()
                     .AddOtlpExporter(exporter =>
                     {
-                        exporter.Endpoint = new Uri(observabilityOptions.OtlpEndpoint);
+                        exporter.Endpoint = otlpEndpoint;
                         exporter.Protocol = otlpProtocol;
+                        exporter.TimeoutMilliseconds = observabilityOptions.ExportTimeoutMilliseconds;
                     }))
                 .WithMetrics(metrics => metrics
                     .AddMeter("GatewayYarp")
@@ -89,8 +123,9 @@ public static class GatewayApiServiceCollectionExtensions
                     .AddHttpClientInstrumentation()
                     .AddOtlpExporter(exporter =>
                     {
-                        exporter.Endpoint = new Uri(observabilityOptions.OtlpEndpoint);
+                        exporter.Endpoint = otlpEndpoint;
                         exporter.Protocol = otlpProtocol;
+                        exporter.TimeoutMilliseconds = observabilityOptions.ExportTimeoutMilliseconds;
                     }));
         }
 
@@ -247,6 +282,10 @@ public static class GatewayApiServiceCollectionExtensions
 
         services.AddAuthorization(options =>
         {
+            options.FallbackPolicy = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
+                .RequireAuthenticatedUser()
+                .Build();
+
             options.AddPolicy(GatewayPolicies.Authenticated, policy =>
             {
                 policy.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme);
@@ -282,6 +321,26 @@ public static class GatewayApiServiceCollectionExtensions
                 policy.RequireClaim(GatewayClaimNames.UserActive, GatewayClaimNames.ActiveValue);
                 policy.RequireClaim(GatewayClaimNames.TenantActive, GatewayClaimNames.ActiveValue);
             });
+
+            options.AddPolicy(GatewayPolicies.TenancyAdmin, policy =>
+            {
+                policy.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme);
+                policy.RequireAuthenticatedUser();
+                policy.RequireRole("Suporte");
+                policy.RequireClaim(GatewayClaimNames.FirstAccess, GatewayClaimNames.FirstAccessCompletedValue);
+                policy.RequireClaim(GatewayClaimNames.UserActive, GatewayClaimNames.ActiveValue);
+                policy.RequireClaim(GatewayClaimNames.TenantActive, GatewayClaimNames.ActiveValue);
+            });
+
+            options.AddPolicy(GatewayPolicies.PasswordChange, policy =>
+            {
+                policy.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme);
+                policy.RequireAuthenticatedUser();
+                policy.RequireRole("Suporte", "Sindico", "Porteiro");
+                policy.RequireClaim(GatewayClaimNames.FirstAccess, GatewayClaimNames.FirstAccessRequiredValue);
+                policy.RequireClaim(GatewayClaimNames.UserActive, GatewayClaimNames.ActiveValue);
+                policy.RequireClaim(GatewayClaimNames.TenantActive, GatewayClaimNames.ActiveValue);
+            });
         });
 
         services.AddSingleton<IAuthorizationHandler, TenantClaimHandler>();
@@ -300,13 +359,48 @@ public static class GatewayApiServiceCollectionExtensions
             });
         });
 
-        services.AddHealthChecks();
+        services
+            .AddOptions<IdentityServiceHealthCheckOptions>()
+            .Bind(configuration.GetSection(IdentityServiceHealthCheckOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddHttpClient(IdentityServiceHealthCheck.HttpClientName, (serviceProvider, client) =>
+        {
+            var healthCheckOptions = serviceProvider
+                .GetRequiredService<IOptions<IdentityServiceHealthCheckOptions>>()
+                .Value;
+            client.Timeout = TimeSpan.FromSeconds(healthCheckOptions.TimeoutSeconds);
+        });
+
+        services
+            .AddHealthChecks()
+            .AddCheck("Gateway", () => HealthCheckResult.Healthy(), tags: ["live"])
+            .AddCheck<IdentityServiceHealthCheck>("IdentityService", tags: ["ready"]);
+
+        ValidateIdentityDestinationAddress(configuration);
 
         services
             .AddReverseProxy()
             .LoadFromConfig(configuration.GetSection("ReverseProxy"));
 
         return services;
+    }
+
+    private static void ValidateIdentityDestinationAddress(IConfiguration configuration)
+    {
+        const string addressKey = "ReverseProxy:Clusters:identity:Destinations:identity-api:Address";
+        var address = configuration[addressKey];
+
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var destination) ||
+            !(string.Equals(destination.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+              string.Equals(destination.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) ||
+            string.IsNullOrWhiteSpace(destination.Host) ||
+            !string.IsNullOrEmpty(destination.UserInfo))
+        {
+            throw new InvalidOperationException(
+                $"Configuration '{addressKey}' must be an absolute HTTP or HTTPS URL without user information.");
+        }
     }
 
     private static RsaSecurityKey ResolvePublicKey(

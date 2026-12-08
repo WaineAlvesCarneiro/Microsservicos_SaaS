@@ -23,7 +23,5 @@
 
   <ItemGroup>
 	<ProjectReference Include="..\GatewayYarp.API\GatewayYarp.API.csproj" />
-	<ProjectReference Include="..\GatewayYarp.Infrastructure\GatewayYarp.Infrastructure.csproj" />
-	<ProjectReference Include="..\GatewayYarp.Shared\GatewayYarp.Shared.csproj" />
   </ItemGroup>
 </Project>

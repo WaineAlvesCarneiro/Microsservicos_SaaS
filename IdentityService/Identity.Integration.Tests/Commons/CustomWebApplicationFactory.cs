@@ -32,6 +32,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
                 ["Jwt:PublicKeyFile"] = PublicKeyFile,
                 ["Jwt:Issuer"] = "Identity.API",
                 ["Jwt:Audience"] = "Identity.API",
+                ["ForwardedHeaders:KnownNetworks:0"] = "127.0.0.0/8",
 
                 ["RabbitMq:Host"] = "localhost",
                 ["RabbitMq:UserName"] = "test-user",

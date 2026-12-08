@@ -4,6 +4,8 @@
     <File Path="BaseIdentity/1-Criar-Secrets-Identity.ps1" />
     <File Path="docker-compose.yml" />
     <File Path="global.json" />
+    <File Path="Directory.Build.props" />
+    <File Path="README.md" />
   </Folder>
   <Project Path="Identity.API/Identity.API.csproj" Id="712edb98-053c-43cc-929d-4a32e7dbb07d" />
   <Project Path="Identity.Application.Tests/Identity.Application.Tests.csproj" Id="a938b689-0995-4c9b-a5ed-a2edbb11d7aa" />

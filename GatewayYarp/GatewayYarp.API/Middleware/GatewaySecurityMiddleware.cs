@@ -50,6 +50,8 @@ public sealed class GatewaySecurityMiddleware
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
         context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
         context.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
+        context.Response.Headers["X-Frame-Options"] = "DENY";
+        context.Response.Headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
 
         context.Features.Set<IHttpMaxRequestBodySizeFeature>(
             new PerRequestMaxRequestBodySizeFeature(_options.RequestBodySizeBytes));

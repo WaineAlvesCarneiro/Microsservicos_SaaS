@@ -54,6 +54,41 @@ public sealed class ExceptionAndObservabilityMiddlewareTests
     }
 
     [Fact]
+    public async Task ObservabilityMiddleware_RecordsFailedRequestAndPreservesException()
+    {
+        int? observedStatusCode = null;
+        using var meterListener = new MeterListener
+        {
+            InstrumentPublished = (instrument, listener) =>
+            {
+                if (instrument.Name == GatewayObservabilityMiddleware.RequestMetricName)
+                    listener.EnableMeasurementEvents(instrument);
+            }
+        };
+        meterListener.SetMeasurementEventCallback<long>((instrument, _, tags, _) =>
+        {
+            if (instrument.Name != GatewayObservabilityMiddleware.RequestMetricName)
+                return;
+
+            foreach (var tag in tags)
+            {
+                if (tag.Key == "http.response.status_code")
+                    observedStatusCode = (int)tag.Value!;
+            }
+        });
+        meterListener.Start();
+
+        var context = new DefaultHttpContext();
+        var middleware = new GatewayObservabilityMiddleware(
+            _ => throw new InvalidOperationException("request failed"),
+            NullLogger<GatewayObservabilityMiddleware>.Instance);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => middleware.InvokeAsync(context, new TenantContext()));
+
+        Assert.Equal(StatusCodes.Status500InternalServerError, observedStatusCode);
+    }
+
+    [Fact]
     public async Task ObservabilityMiddleware_EmitsActivityAndRequestMetric()
     {
         var stoppedActivity = default(Activity);
@@ -70,11 +105,14 @@ public sealed class ExceptionAndObservabilityMiddlewareTests
         ActivitySource.AddActivityListener(activityListener);
 
         long requestCount = 0;
+        var requestDurationObserved = false;
+        var metricContainsTenantId = false;
+        var durationMetricContainsTenantId = false;
         using var meterListener = new MeterListener
         {
             InstrumentPublished = (instrument, listener) =>
             {
-                if (instrument.Name == GatewayObservabilityMiddleware.RequestMetricName)
+                if (instrument.Name is GatewayObservabilityMiddleware.RequestMetricName or "gateway.http.server.request.duration")
                     listener.EnableMeasurementEvents(instrument);
             }
         };
@@ -83,13 +121,23 @@ public sealed class ExceptionAndObservabilityMiddlewareTests
             if (instrument.Name != GatewayObservabilityMiddleware.RequestMetricName)
                 return;
 
+            requestCount += measurement;
             foreach (var tag in tags)
             {
-                if (tag.Key == "gateway.tenant_id" && Equals(tag.Value, "987654321"))
-                {
-                    requestCount += measurement;
-                    break;
-                }
+                if (tag.Key == "gateway.tenant_id")
+                    metricContainsTenantId = true;
+            }
+        });
+        meterListener.SetMeasurementEventCallback<double>((instrument, _, tags, _) =>
+        {
+            if (instrument.Name != "gateway.http.server.request.duration")
+                return;
+
+            requestDurationObserved = true;
+            foreach (var tag in tags)
+            {
+                if (tag.Key == "gateway.tenant_id")
+                    durationMetricContainsTenantId = true;
             }
         });
         meterListener.Start();
@@ -111,6 +159,9 @@ public sealed class ExceptionAndObservabilityMiddlewareTests
         await middleware.InvokeAsync(context, tenant);
 
         Assert.Equal(1, requestCount);
+        Assert.True(requestDurationObserved);
+        Assert.False(metricContainsTenantId);
+        Assert.False(durationMetricContainsTenantId);
         Assert.NotNull(stoppedActivity);
         Assert.Equal("corr-observed", stoppedActivity.GetTagItem("gateway.correlation_id"));
         Assert.Equal("987654321", stoppedActivity.GetTagItem("gateway.tenant_id"));

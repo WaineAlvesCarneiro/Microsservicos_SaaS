@@ -176,6 +176,12 @@ public static class SecurityConfig
                 UsuarioAtivo()(policy);
             });
 
+            options.AddPolicy("SuportePolicy", policy =>
+            {
+                policy.RequireRole(TipoRole.Suporte.ToString());
+                UsuarioAtivo()(policy);
+            });
+
             options.AddPolicy("TenancyAdmin", policy =>
             {
                 policy.RequireRole(TipoRole.Suporte.ToString());

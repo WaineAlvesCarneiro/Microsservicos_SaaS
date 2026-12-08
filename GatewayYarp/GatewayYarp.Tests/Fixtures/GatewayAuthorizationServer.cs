@@ -33,7 +33,8 @@ internal sealed class GatewayAuthorizationServer : IAsyncDisposable
                         ["Jwt:Issuer"] = Builders.TestJwtBuilder.Issuer,
                         ["Jwt:Audience"] = Builders.TestJwtBuilder.Audience,
                         ["Jwt:PublicKeyFile"] = Builders.TestJwtBuilder.PublicKeyFile,
-                        ["Observability:Enabled"] = "false"
+                        ["Observability:Enabled"] = "false",
+                        ["ReverseProxy:Clusters:identity:Destinations:identity-api:Address"] = "http://127.0.0.1:5004"
                     }))
                 .ConfigureServices((context, services) =>
                     services.AddGatewayApi(context.Configuration, context.HostingEnvironment))

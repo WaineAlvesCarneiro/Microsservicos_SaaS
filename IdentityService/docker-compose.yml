@@ -15,6 +15,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8081
+      ForwardedHeaders__KnownNetworks__0: ${GATEWAY_TRUSTED_NETWORK:?Set GATEWAY_TRUSTED_NETWORK to the Gateway-only network CIDR}
 
       Smtp__Password__File: /run/secrets/email_app_password
 
@@ -82,9 +83,10 @@ services:
 
     networks:
       - infra_net
+      - gateway_identity_net
 
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8081/health || exit 1"]
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8081/health/live"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -128,3 +130,6 @@ networks:
   infra_net:
     external: true
     name: infra_net
+  gateway_identity_net:
+    external: true
+    name: gateway_identity_net

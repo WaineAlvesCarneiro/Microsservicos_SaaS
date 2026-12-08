@@ -13,8 +13,6 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["Directory.Build.props", "./"]
 COPY ["GatewayYarp.API/GatewayYarp.API.csproj", "GatewayYarp.API/"]
-COPY ["GatewayYarp.Infrastructure/GatewayYarp.Infrastructure.csproj", "GatewayYarp.Infrastructure/"]
-COPY ["GatewayYarp.Shared/GatewayYarp.Shared.csproj", "GatewayYarp.Shared/"]
 RUN dotnet restore "GatewayYarp.API/GatewayYarp.API.csproj"
 COPY . .
 WORKDIR /src/GatewayYarp.API
@@ -28,5 +26,5 @@ FROM runtime AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-	CMD curl --fail --silent http://127.0.0.1:8080/health || exit 1
+	CMD curl --fail --silent http://127.0.0.1:8080/health/ready || exit 1
 ENTRYPOINT ["dotnet", "GatewayYarp.API.dll"]
