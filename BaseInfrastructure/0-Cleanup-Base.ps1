@@ -122,4 +122,22 @@ else {
     Write-Host "Rede '$network' nao encontrada." -ForegroundColor Gray
 }
 
+Start-Sleep -Seconds 10
+
+Write-Host "Removendo Images rabbitmq-custom:latest..." -ForegroundColor Yellow
+if (docker image ls | Select-String "rabbitmq-custom") {
+    docker image rm rabbitmq-custom
+}
+
+# Removendo builds
+Write-Host "Removendo builds BaseInfrastructure..." -ForegroundColor Yellow
+$BUILD_ID_INFRA = (docker buildx history ls | Select-String "BaseInfrastructure" | ForEach-Object { ($_ -split '\s+')[0] })
+if ($BUILD_ID_INFRA) {
+    docker buildx history rm $BUILD_ID_INFRA
+}
+
+docker buildx prune -af
+docker builder prune -af
+# docker system prune -af --volumes
+
 Write-Host "A limpeza da infraestrutura Base foi concluida." -ForegroundColor Green

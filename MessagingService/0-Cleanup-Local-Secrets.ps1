@@ -38,20 +38,24 @@ foreach ($svc in $services) {
 
 Start-Sleep -Seconds 10
 
-# MessagingService Images
+# Remover images
 Write-Host "Removendo Images MessagingService..." -ForegroundColor Yellow
-if (docker image ls | Select-String "messagingervice") {
-    docker image rm messagingervice
+if (docker image ls | Select-String "worker") {
+    docker image rm worker
 }
 if (docker image ls | Select-String "worker") {
     docker image rm worker
 }
 
-# MessagingService builds
+# Removendo builds
 Write-Host "Removendo builds MessagingService..." -ForegroundColor Yellow
 $BUILD_ID_MESSAGING = (docker buildx history ls | Select-String "MessagingService" | ForEach-Object { ($_ -split '\s+')[0] })
 if ($BUILD_ID_MESSAGING) {
     docker buildx history rm $BUILD_ID_MESSAGING
 }
+
+docker buildx prune -af
+docker builder prune -af
+# docker system prune -af --volumes
 
 Write-Host "A limpeza do MessagingService foi concluida." -ForegroundColor Green

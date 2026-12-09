@@ -62,11 +62,28 @@ foreach ($secret in $secrets) {
 
 Start-Sleep -Seconds 10
 
-# Remover somente o historico de build desta solution.
+# Identity Images
+Write-Host "Removendo Images IdentityService..." -ForegroundColor Yellow
+if (docker image ls | Select-String "identityservice") {
+    docker image rm identityservice
+}
+if (docker image ls | Select-String "api") {
+    docker image rm api
+}
+
+# Removendo builds
 Write-Host "Removendo builds IdentityService..." -ForegroundColor Yellow
 $BUILD_ID_IDENTITY = (docker buildx history ls | Select-String "IdentityService" | ForEach-Object { ($_ -split '\s+')[0] })
 if ($BUILD_ID_IDENTITY) {
     docker buildx history rm $BUILD_ID_IDENTITY
 }
+
+docker buildx prune -af
+docker builder prune -af
+# docker system prune -af --volumes
+
+# remover pasta de chaves JWT
+Write-Host "Removendo pasta JwtKeys de chaves JWT..." -ForegroundColor Yellow
+Remove-Item -Recurse -Force "JwtKeys" -ErrorAction SilentlyContinue
 
 Write-Host "A limpeza da IdentityService foi concluida." -ForegroundColor Green

@@ -5,7 +5,7 @@ if ($PSVersionTable.PSVersion -lt [Version]"7.1") {
     throw "Este script requer PowerShell 7.1 ou superior para exportar chaves RSA em formato PEM."
 }
 
-$keysPath = Join-Path $PSScriptRoot "SecretsTxt\JwtKeys"
+$keysPath = Join-Path $PSScriptRoot "JwtKeys"
 $privateKeyPath = Join-Path $keysPath "jwt_private_key.pem"
 $publicKeyPath = Join-Path $keysPath "jwt_public_key.pem"
 
@@ -32,6 +32,7 @@ finally {
 	$rsa.Dispose()
 }
 
-Write-Host "Par de chaves RS256 criado em '$keysPath'."
-Write-Host "Distribua jwt_private_key.pem exclusivamente ao IdentityService."
-Write-Host "Distribua jwt_public_key.pem aos validadores; nunca copie a chave privada para eles."
+Write-Host "Par de chaves RS256 criado em '$keysPath'." -ForegroundColor Green
+Write-Host "Distribua jwt_private_key.pem exclusivamente ao IdentityService." -ForegroundColor Blue
+Write-Host "Distribua jwt_public_key.pem aos validadores;" -ForegroundColor Blue
+Write-Host "Nunca copie a chave privada." -ForegroundColor Yellow

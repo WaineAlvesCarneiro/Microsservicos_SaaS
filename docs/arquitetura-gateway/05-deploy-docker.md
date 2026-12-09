@@ -171,7 +171,7 @@ Definir:
 
 A BaseInfrastructure provisiona somente os secrets de SQL Server e RabbitMQ em `BaseInfrastructure/BaseSecretsTxt`. Cada solution mantém seus valores locais em sua própria pasta `SecretsTxt`; os valores reais `.txt` são ignorados pelo Git. O repositório contém apenas modelos `*.txt.example` com placeholders, que devem ser copiados para os nomes `.txt` correspondentes e preenchidos localmente. Nunca versionar credenciais reais.
 
-O par JWT pertence ao IdentityService. A geração cria os PEMs em `IdentityService/SecretsTxt/JwtKeys` (ignorado pelo Git); o setup da Identity provisiona `jwt_private_key` e a chave pública compartilhada `jwt_public_key`. O cleanup da Identity remove sua chave privada e seus próprios secrets, mas preserva `jwt_public_key` enquanto outros validadores puderem usá-la.
+O par JWT pertence ao IdentityService. A geração cria os PEMs em `IdentityService/JwtKeys` (ignorado pelo Git); o setup da Identity provisiona `jwt_private_key` e a chave pública compartilhada `jwt_public_key`. O cleanup da Identity remove sua chave privada e seus próprios secrets, mas preserva `jwt_public_key` enquanto outros validadores puderem usá-la.
 
 Copie cada `*.txt.example` para o nome correspondente sem `.example` e substitua os placeholders por valores locais antes de executar os scripts. Os arquivos `.txt` reais permanecem ignorados pelo Git.
 

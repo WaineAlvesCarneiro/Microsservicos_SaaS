@@ -115,23 +115,12 @@ else
 }
 
 # VERIFICAR SQL SERVER
-$sqlExists = $true
+$sqlService = docker service ls --format "{{.Name}}" |
+    Where-Object { $_ -eq $env:SQL_CONTAINER }
 
-try
-{
-    docker service inspect $env:SQL_CONTAINER *> $null
-}
-catch
-{
-    $sqlExists = $false
-}
+#$sqlExists = -not :IsNullOrWhiteSpace($sqlService)
 
-if ($LASTEXITCODE -eq 0)
-{
-    $sqlExists = $true
-}
-
-if (-not $sqlExists)
+if (-not $sqlService)
 {
     Write-Host "Criando SQL Server..." -ForegroundColor Yellow
 
@@ -178,22 +167,13 @@ Write-Host "Imagem rabbitmq-custom criada." -ForegroundColor Green
 
 # VERIFICAR RABBITMQ
 $rabbitExists = $false
+$rabbitService = docker service ls --format "{{.Name}}" |
+    Where-Object { $_ -eq $env:RABBIT_CONTAINER }
 
-try
-{
-    docker service inspect $env:RABBIT_CONTAINER *> $null
-}
-catch
-{
-    $rabbitExists = $false
-}
+#$rabbitExists = -not :IsNullOrWhiteSpace($rabbitService)
+ #   docker service inspect $env:RABBIT_CONTAINER *> $null
 
-if ($LASTEXITCODE -eq 0)
-{
-    $rabbitExists = $true
-}
-
-if (-not $rabbitExists)
+if (-not $rabbitService)
 {
     Write-Host "Criando RabbitMQ..." -ForegroundColor Yellow
 

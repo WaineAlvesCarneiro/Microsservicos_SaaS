@@ -226,7 +226,7 @@ Consumidores:
 
 # Geração e armazenamento das chaves
 
-Com PowerShell 7.1 ou superior, execute `IdentityService/3-Criar-Chaves-Jwt-Rs256.ps1` uma vez por ambiente para criar um par RSA de 3072 bits em `IdentityService/SecretsTxt/JwtKeys/jwt_private_key.pem` e `jwt_public_key.pem`. O script recusa sobrescrever chaves existentes e aplica ACL restritiva ao diretório no Windows. O diretório é ignorado pelo Git.
+Com PowerShell 7.1 ou superior, execute `IdentityService/3-Criar-Chaves-Jwt-Rs256.ps1` uma vez por ambiente para criar um par RSA de 3072 bits em `IdentityService/JwtKeys/jwt_private_key.pem` e `jwt_public_key.pem`. O script recusa sobrescrever chaves existentes e aplica ACL restritiva ao diretório no Windows. O diretório é ignorado pelo Git.
 
 A chave privada é um segredo operacional: não a adicionar ao repositório, appsettings, logs ou variáveis de ambiente em texto claro. Em desenvolvimento, manter o arquivo local protegido e colocar somente o caminho em User Secrets. Em produção, provisionar o arquivo como Docker Secret.
 
@@ -240,7 +240,7 @@ Docker Secret
 
 Desenvolvimento:
 
-O script salva o par PEM local em `IdentityService/SecretsTxt/JwtKeys` (ignorado pelo Git). Colocar em User Secrets apenas os caminhos `Jwt:PrivateKeyFile` e `Jwt:PublicKeyFile`; não copiar o conteúdo PEM para User Secrets ou appsettings.
+O script salva o par PEM local em `IdentityService/JwtKeys` (ignorado pelo Git). Colocar em User Secrets apenas os caminhos `Jwt:PrivateKeyFile` e `Jwt:PublicKeyFile`; não copiar o conteúdo PEM para User Secrets ou appsettings.
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "profiles": {
-    "MessagingService.Worker": {
+    "Messaging Service Worker": {
       "commandName": "Project",
       "environmentVariables": {
         "DOTNET_ENVIRONMENT": "Development"
