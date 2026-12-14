@@ -25,6 +25,7 @@ public sealed class GatewayRoutingIntegrationTests(GatewayTestFixture fixture)
         Assert.Equal(path, payload.RootElement.GetProperty("path").GetString());
     }
 
+    // Teste de rota inválida /Auth/refresh-token, na Identity.API a rota verdadeira é refresh.
     [Fact]
     public async Task PreviousRefreshRoute_IsNotProxied()
     {

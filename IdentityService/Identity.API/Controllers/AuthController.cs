@@ -110,6 +110,7 @@ public class AuthController(
 
     public record RefreshTokenRequest(string RefreshToken);
 
+    // Logout é autenticado pelo Refresh Token.
     [HttpPost("logout")]
     [AllowAnonymous]
     public async Task<IActionResult> LogoutAsync([FromBody] RefreshTokenRequest request, CancellationToken cancellationToken)

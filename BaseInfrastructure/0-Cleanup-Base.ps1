@@ -34,7 +34,8 @@ $sqlServiceName = if ($environment.ContainsKey("SQL_CONTAINER") -and $environmen
 $rabbitServiceName = if ($environment.ContainsKey("RABBIT_CONTAINER") -and $environment["RABBIT_CONTAINER"]) { $environment["RABBIT_CONTAINER"] } else { "rabbitmq" }
 $sqlVolumeName = if ($environment.ContainsKey("SQL_VOLUME") -and $environment["SQL_VOLUME"]) { $environment["SQL_VOLUME"] } else { "sqlserver_data" }
 $rabbitVolumeName = if ($environment.ContainsKey("RABBIT_VOLUME") -and $environment["RABBIT_VOLUME"]) { $environment["RABBIT_VOLUME"] } else { "rabbitmq_data" }
-$networkName = if ($environment.ContainsKey("DOCKER_NETWORK") -and $environment["DOCKER_NETWORK"]) { $environment["DOCKER_NETWORK"] } else { "infra_net" }
+$networkBase = if ($environment.ContainsKey("DOCKER_NETWORK") -and $environment["DOCKER_NETWORK"]) { $environment["DOCKER_NETWORK"] } else { "infra_net" }
+$networkGateway = if ($environment.ContainsKey("GATEWAY_TRUSTED_NETWORK") -and $environment["GATEWAY_TRUSTED_NETWORK"]) { $environment["GATEWAY_TRUSTED_NETWORK"] } else { "gateway_identity_net" } 
 
 # Remover somente os serviços de infraestrutura compartilhada.
 $services = @(
@@ -103,23 +104,27 @@ foreach ($vol in $volumes) {
     }
 }
 
-# Remover rede overlay
-$network = $networkName
+# Remover redes overlay encrypted
+$networks = @(
+    $networkBase, $networkGateway
+)
 
-$exists = docker network ls --format '{{.Name}}' | Where-Object { $_ -eq $network }
+foreach ($network in $networks) {
+    $exists = docker network ls --format '{{.Name}}' | Where-Object { $_ -eq $network }
 
-if ($exists) {
-    Write-Host "Removendo rede '$network'..." -ForegroundColor Yellow
+    if ($exists) {
+        Write-Host "Removendo rede '$network'..." -ForegroundColor Yellow
 
-    docker network rm $network | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        throw "Nao foi possivel remover a rede '$network'. Remova primeiro os servicos que ainda a utilizam."
+        docker network rm $network | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "Nao foi possivel remover a rede '$network'. Remova primeiro os servicos que ainda a utilizam."
+        }
+
+        Write-Host "Rede '$network' removida." -ForegroundColor Green
     }
-
-    Write-Host "Rede '$network' removida." -ForegroundColor Green
-}
-else {
-    Write-Host "Rede '$network' nao encontrada." -ForegroundColor Gray
+    else {
+        Write-Host "Rede '$network' nao encontrada." -ForegroundColor Gray
+    }
 }
 
 Start-Sleep -Seconds 10

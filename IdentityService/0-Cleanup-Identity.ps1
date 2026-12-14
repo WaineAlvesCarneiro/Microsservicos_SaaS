@@ -17,7 +17,6 @@ if (Test-Path -LiteralPath $baseEnvPath -PathType Leaf) {
 
 # serviço API Identity
 $apiIdentity = if ($environment.ContainsKey("API_NAME_IDENTITY") -and $environment["API_NAME_IDENTITY"]) { $environment["API_NAME_IDENTITY"] } else { "identity_api" }
-$messagingIdentityApiKey = "messaging_identity_api_key"
 
 # 3. Remover serviço Identity
 $services = @(
@@ -44,7 +43,8 @@ $secrets = @(
     "admin_user_name",
     "admin_password",
     "jwt_private_key",
-    $messagingIdentityApiKey
+    "jwt_public_key",
+    "messaging_identity_api_key"
 )
 
 foreach ($secret in $secrets) {

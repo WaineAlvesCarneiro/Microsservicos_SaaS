@@ -89,29 +89,33 @@ foreach ($secret in $requiredSecrets)
     }
 }
 
-# CRIAR REDE
-$networkExists = docker network ls --format '{{.Name}}' |
-    Where-Object { $_ -eq $env:DOCKER_NETWORK }
+# CRIAR REDES
+$networks = @(
+    $env:DOCKER_NETWORK, $env:GATEWAY_TRUSTED_NETWORK
+)
 
-if (-not $networkExists)
+foreach ($network in $networks)
 {
-    Write-Host "Criando rede '$($env:DOCKER_NETWORK)'..." -ForegroundColor Yellow
+    $networkExists = docker network ls --format '{{.Name}}' | Where-Object { $_ -eq $network }
 
-    docker network create `
-        --driver overlay `
-        --attachable `
-        $env:DOCKER_NETWORK | Out-Null
-
-    if ($LASTEXITCODE -ne 0)
+    if (-not $networkExists)
     {
-        throw "Falha ao criar rede."
+        Write-Host "Criando rede '$network'..." -ForegroundColor Yellow
+        docker network create `
+            --driver overlay `
+            --attachable `
+            --opt encrypted `
+            $network | Out-Null
+        if ($LASTEXITCODE -ne 0)
+        {
+            throw "Falha ao criar rede '$network'."
+        }
+        Write-Host "Rede '$network' criada." -ForegroundColor Green
     }
-
-    Write-Host "Rede criada." -ForegroundColor Green
-}
-else
-{
-    Write-Host "Rede ja existe." -ForegroundColor Yellow
+    else
+    {
+        Write-Host "Rede '$network' ja existe." -ForegroundColor Yellow
+    }
 }
 
 # VERIFICAR SQL SERVER
