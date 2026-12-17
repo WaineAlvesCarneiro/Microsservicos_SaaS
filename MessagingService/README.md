@@ -75,6 +75,13 @@ Recomendações: validar planos e tamanho da tabela, definir retenção/expurgo 
 
 Logs registram início do consumer, delivery tag, MessageId e tentativas; métricas recomendadas incluem mensagens prontas/unacked/dead-letter, falhas de envio, idade do backlog, duração de processamento e latência SQL. Correlacionar por MessageId sem logar conteúdo do e-mail, credenciais, API key ou connection string. A instrumentação/health de RabbitMQ deve distinguir falha transitória de bloqueio permanente.
 
+Adidiconar:
+```Plain Text
+OpenTelemetry
+Health Checks próprios
+Metrics
+```
+
 ## Testes
 
 Ainda não há projeto de testes na solution MessagingService. Para compilar:
@@ -84,6 +91,27 @@ dotnet build MessagingService\MessagingService.slnx
 ```
 
 Recomendação prioritária: adicionar testes unitários de validação/handler e testes de integração com RabbitMQ e SQL Server reais ou containers, cobrindo ack/nack, dead-letter, idempotência, payload inválido/limite de tamanho, falhas SMTP e migrations. Um teste isolado sem broker/banco não comprova semântica de reentrega.
+
+### Próximo backlog obrigatório
+
+Criar:
+```Plain Text
+MessagingService.Tests
+```
+O projeto MessagingService.Tests já foi criado na solution, mas não contém código de teste.
+O projeto deve referenciar `MessagingService.Worker`, `MessagingService.Application`, `MessagingService.Domain` e `MessagingService.Infrastructure` e usar mocks de SMTP/Identity e RabbitMQ/SQL Server reais ou containers.
+
+O Projeto de testes deve incluir unitários e integração, com mocks de SMTP/Identity e RabbitMQ/SQL Server reais ou containers.
+
+e cobrir:
+```Plain Text
+Outbox
+DLQ
+Rabbit
+Idempotência
+Retry
+SMTP
+```
 
 ## Fluxos principais
 

@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="CondominioSaaS.API/CondominioSaaS.API.csproj" />
+  <Project Path="CondominioSaaS.Application.Tests/CondominioSaaS.Application.Tests.csproj" />
+  <Project Path="CondominioSaaS.Application/CondominioSaaS.Application.csproj" />
+  <Project Path="CondominioSaaS.Configurations/CondominioSaaS.Configurations.csproj" />
+  <Project Path="CondominioSaaS.Domain.Tests/CondominioSaaS.Domain.Tests.csproj" />
+  <Project Path="CondominioSaaS.Domain/CondominioSaaS.Domain.csproj" />
+  <Project Path="CondominioSaaS.Infrastructure/CondominioSaaS.Infrastructure.csproj" />
+  <Project Path="CondominioSaaS.Integration.Tests/CondominioSaaS.Integration.Tests.csproj" />
+</Solution>

@@ -1,11 +1,12 @@
-## Projeto em Desenvolvimento ainda não concluído
+# ⚠️ Projeto em Desenvolvimento ainda não concluído
+## PROJETO: Microsservicos_SaaS
 
-# Observação o frontend ainda não foi adicionado na pasta Microsservicos_SaaS
+Observação: o frontend ainda não foi adicionado na pasta Microsservicos_SaaS
 
-# PROJETO: Microsservicos_SaaS
+### OBJETIVO
 
-## OBJETIVO
 Implementar uma arquitetura de microsserviços utilizando:
+
 ```Plain Text
 .NET
 SQL Server
@@ -15,10 +16,14 @@ Api Gateway
 Angular
 ```
 
+# 🎯 Resultado Final Esperado:
+
 ```Plain Text
 Microsservicos_SaaS
 │
 ├── IdentityService
+│
+├── IdentityFrontEnd
 │
 ├── MessagingService
 │
@@ -26,7 +31,19 @@ Microsservicos_SaaS
 │
 ├── CondominioService
 │
-├── IdentityFrontEnd
-│
 └── CondominioFrontEnd
 ```
+
+# 📋 Ordem de desenvolvimento dos microsserviços:
+
+✅ **IdentityService** - (em desenvolvimento)
+
+- [ ] **IdentityFrontEnd** - (Será desenvolvido após conclusão do IdentityService, GatewayYarp, MessagingService)
+
+✅ **MessagingService** - (em desenvolvimento)
+
+✅ **GatewayYarp** - (em desenvolvimento)
+
+- [ ] **CondominioService** - (Será desenvolvido após conclusão do IdentityService, GatewayYarp, MessagingService)
+
+- [ ] **CondominioFrontEnd** - (Será desenvolvido após conclusão do IdentityService, GatewayYarp, MessagingService)

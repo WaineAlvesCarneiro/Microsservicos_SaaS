@@ -366,7 +366,7 @@ FodyWeavers.xsd
 *.pem
 
 # Arquivos de segredo
-*.txt
+# *.txt
 
 # Manter templates de exemplo
 !*.txt.example
@@ -376,3 +376,6 @@ Microsservicos_SaaS/IdentityService/keys/
 
 # Opcional: XMLs de chaves
 **/keys/*.xml
+
+# Arquivos de .md de conversas com Copilot
+/GitHub_Copilot_Chat_Exportados_md

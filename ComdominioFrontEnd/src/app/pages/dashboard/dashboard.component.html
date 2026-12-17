@@ -1,0 +1,21 @@
+<div class="dashboardContainer">
+  <h3>{{ userRole === 'Suporte' ? 'Painel Administrativo' : titulo }}</h3>
+
+  <div *ngIf="loading"><p>Carregando dados...</p></div>
+  <div *ngIf="error"><p style="color:red">{{ error }}</p></div>
+
+  <div class="dashboardGrid" *ngIf="!loading && !error">
+    <ng-container *ngIf="userRole === 'Sindico' || userRole === 'Porteiro'">
+      <div class="dashboardCard">
+        <h2>Imóveis Cadastrados</h2>
+        <p>Total: {{ data.imoveis.length }}</p>
+        <app-button variant="outline" (click)="navigate('/imoveis')">Ver Detalhes</app-button>
+      </div>
+      <div class="dashboardCard">
+        <h2>Moradores Ativos</h2>
+        <p>Total: {{ data.moradores.length }}</p>
+        <app-button variant="outline" (click)="navigate('/moradores')">Ver Detalhes</app-button>
+      </div>
+    </ng-container>
+  </div>
+</div>

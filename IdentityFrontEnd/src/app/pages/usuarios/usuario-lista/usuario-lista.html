@@ -1,0 +1,83 @@
+<div class="container">
+  <div class="header">
+    <div class="list-header">
+      <div class="list-title">Lista de Usuários</div>
+      <app-button variant="primary" size="md" (click)="novo()">Novo usuário</app-button>
+    </div>
+  </div>
+
+  <app-table-filters
+    [filtersConfig]="[
+      { key: 'search', placeholder: 'Nome do Usuário' }
+    ]"
+    (filtersChange)="onFiltersChange($event)">
+  </app-table-filters>
+
+  <table class="itens-table">
+    <thead>
+      <tr>
+        <!-- <th class="sortable" (click)="sortBy('id')" 
+          [ngClass]="{ 'sorted-asc': orderBy==='id' && direction==='ASC', 'sorted-desc': orderBy==='id' && direction==='DESC' }">
+          ID
+          <span class="sort-indicator">▾</span>
+        </th> -->
+        <th class="sortable" (click)="sortBy('userName')" 
+          [ngClass]="{ 'sorted-asc': orderBy==='userName' && direction==='ASC', 'sorted-desc': orderBy==='userName' && direction==='DESC' }">
+          Usuário
+          <span class="sort-indicator">▾</span>
+        </th>
+        <th class="sortable" (click)="sortBy('role')" 
+          [ngClass]="{ 'sorted-asc': orderBy==='role' && direction==='ASC', 'sorted-desc': orderBy==='role' && direction==='DESC' }">
+          Perfil
+          <span class="sort-indicator">▾</span>
+        </th>
+        <th class="sortable" (click)="sortBy('ativo')" 
+          [ngClass]="{ 'sorted-asc': orderBy==='ativo' && direction==='ASC', 'sorted-desc': orderBy==='ativo' && direction==='DESC' }">
+          Status Usuário
+          <span class="sort-indicator">▾</span>
+        </th>
+        <th class="sortable" (click)="sortBy('tenancyAtiva')" 
+          [ngClass]="{ 'sorted-asc': orderBy==='tenancyAtiva' && direction==='ASC', 'sorted-desc': orderBy==='tenancyAtiva' && direction==='DESC' }">
+          Status Tenancy
+          <span class="sort-indicator">▾</span>
+        </th>
+        <th class="sortable" (click)="sortBy('tenancyId')" 
+          [ngClass]="{ 'sorted-asc': orderBy==='tenancyId' && direction==='ASC', 'sorted-desc': orderBy==='tenancyId' && direction==='DESC' }">
+          Código Tenancy
+          <span class="sort-indicator">▾</span>
+        </th>
+        <th class="sortable" (click)="sortBy('tenancyDto.razaoSocial')" 
+          [ngClass]="{ 'sorted-asc': orderBy==='tenancyDto.razaoSocial' && direction==='ASC', 'sorted-desc': orderBy==='tenancyDto.razaoSocial' && direction==='DESC' }">
+          Tenancy
+          <span class="sort-indicator">▾</span>
+        </th>
+        <th class="actions">Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let item of usuarios">
+        <!-- <td data-label="ID">{{ item.id }}</td> -->
+        <td data-label="Usuário">{{ item.userName }}</td>
+        <td data-label="Perfil">{{ getRoleLabel(item.role) }}</td>
+        <td data-label="Status">{{ tipoUserAtivoMap.get(item.ativo) }}</td>
+        <td data-label="Status Tenancy">{{ tipoTenancyAtivoMap.get(item.tenancyAtiva) }}</td>
+        <td data-label="Código Tenancy">{{ item.tenancyId || '-' }}</td>
+        <td data-label="Tenancy">{{ item.tenancyDto?.razaoSocial || '-' }}</td>
+        <td class="actions" data-label="Ações">
+          <app-button variant="outline" size="sm" (click)="editar(item.id)"><span class="icon">
+            ✎</span> <span>Editar</span>
+          </app-button>
+          <app-button variant="danger" size="sm" (click)="excluir(item.id)"><span class="icon">
+            🗑</span> <span>Excluir</span>
+          </app-button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <app-pagination
+    [totalCount]="totalCount"
+    [pageIndex]="pageIndex"
+    [pageSize]="pageSize"
+    (pageChange)="onPageChange($event)">
+  </app-pagination>
+</div>
