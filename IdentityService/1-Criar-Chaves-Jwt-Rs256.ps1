@@ -9,10 +9,6 @@ $keysPath = Join-Path $PSScriptRoot "JwtKeys"
 $privateKeyPath = Join-Path $keysPath "jwt_private_key.pem"
 $publicKeyPath = Join-Path $keysPath "jwt_public_key.pem"
 
-if ((Test-Path -LiteralPath $privateKeyPath) -or (Test-Path -LiteralPath $publicKeyPath)) {
-	throw "As chaves JWT ja existem em '$keysPath'. Remova-as manualmente somente se a rotacao foi planejada."
-}
-
 New-Item -ItemType Directory -Path $keysPath -Force | Out-Null
 
 if ($env:OS -eq "Windows_NT") {
