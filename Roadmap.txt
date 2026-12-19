@@ -1,0 +1,126 @@
+Roadmap
+---------------------------------------------------------------------------------------------------------------
+Resumo:
+
+📋 Pequenos ajustes identificados até agora
+Item	Prioridade
+Redirecionamento / retorna 401	🟢 Baixa
+Swagger não apresenta endpoints Identity	🟡 Média
+API obsoleta IncludeScopes	🟢 Baixa
+Validar comunicação Gateway → Identity	🔴 Próximo teste
+Validar JWT real através do Gateway	🟠 Próxima etapa
+
+---------------------------------------------------------------------------------------------------------------
+⚠️ 2. Warning no OutboxDispatcher
+ExecuteSqlInterpolatedAsync é obsoleto.
+Use ExecuteSqlAsync() instead.
+
+Não impediu a inicialização.
+
+📋 Roadmap:
+
+Atualizar o método obsoleto.
+Preservar o comportamento transacional e os mecanismos de locking da Outbox.
+Executar testes após a alteração.
+
+Prioridade baixa. Não vamos mexer nisso agora.
+
+⚠️ 3. Sensitive Data Logging
+Sensitive data logging is enabled.
+
+O ambiente atual é:
+
+Development
+
+Portanto, não considero esse aviso um bloqueio para nossos testes locais.
+
+Entretanto, precisamos garantir que essa configuração permaneça desabilitada em produção.
+
+📋 Registrar para validação posterior.
+
+⚠️  6. Registrar no nosso roadmap
+
+Encontramos uma melhoria pequena, mas importante:
+
+MSG-CONFIG-001: Validar configuração da URL do IdentityService durante a inicialização do MessagingService.
+
+Recomendações futuras:
+
+Validar a URL configurada.
+Registrar o endereço de destino sem informações sensíveis.
+Distinguir conexão recusada, timeout e HTTP 503.
+Evitar mensagens genéricas como Identity API is not ready yet.
+Melhorar o diagnóstico quando a inicialização for cancelada.
+
+Prioridade: Média.
+
+Não vamos implementar isso agora. Primeiro vamos fazer funcionar.
+
+⚠️ 2. Primeiro detalhe: erro 401 na raiz do Gateway
+
+Você recebeu:
+
+GET http://localhost:5005/
+ 
+401 Unauthorized
+
+Isso acontece porque o Gateway possui uma FallbackPolicy que exige autenticação.
+
+No código anterior, identificamos:
+
+app.MapGet("/", () => Results.Redirect("/swagger"))
+    .ExcludeFromDescription();
+
+Esse endpoint não declara acesso anônimo.
+
+Consequentemente, a política global pode bloquear o redirecionamento. Esse comportamento é coerente com as regras de FallbackPolicy do ASP.NET Core.
+
+Minha recomendação
+
+Quando formos fazer os pequenos ajustes, podemos permitir o redirecionamento apenas em Development:
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/", () => Results.Redirect("/swagger"))
+        .AllowAnonymous()
+        .ExcludeFromDescription();
+}
+
+Assim:
+
+Development: / redireciona para Swagger.
+Produção: não expõe esse redirecionamento desnecessariamente.
+As rotas protegidas continuam exigindo autenticação.
+
+Prioridade baixa. Não precisamos alterar agora.
+
+⚠️ 3. Segundo detalhe: Swagger do Gateway vazio
+
+Encontrei esta mensagem:
+
+No action descriptors found.
+
+Isso acontece porque o Gateway não possui controllers próprios documentados no Swagger.
+
+As rotas YARP são configuradas como proxy e não aparecem automaticamente como operações OpenAPI.
+
+Portanto:
+
+✅ Swagger abre normalmente.
+
+⚠️ Mas não apresenta automaticamente os endpoints do IdentityService.
+
+Lembra que discutimos centralizar a documentação das APIs?
+
+Esse continua sendo um item do roadmap.
+
+Não precisamos resolver agora.
+
+🟡 4. Warning do ConsoleLoggerOptions
+ConsoleLoggerOptions.IncludeScopes is obsolete.
+
+Isso não impede a execução.
+
+Podemos atualizar posteriormente a configuração de logging no Program.cs, preservando os scopes existentes.
+
+Prioridade baixa.
